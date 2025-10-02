@@ -1,16 +1,112 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertBrandSchema, insertPortalSchema, insertPortfolioSchema, insertSnapshotSchema, insertMarketplaceProfileSchema, insertRiskAssessmentSchema, insertActionItemSchema, insertEvidenceSchema, insertNewsItemSchema, insertPlanSchema, insertBillingEventSchema, insertTelemetryEventSchema, type PlanKey } from "@shared/schema";
 import { z } from "zod";
 
+declare module 'express-session' {
+  interface SessionData {
+    userId: string;
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
+  
+  // Authentication Routes
+  app.post("/api/auth/register", async (req: Request, res: Response) => {
+    try {
+      const { username, email, password, plan } = req.body;
+      
+      if (!username || !email || !password) {
+        return res.status(400).json({ message: "Username, email, and password are required" });
+      }
+      
+      const existingUser = await storage.getUserByUsername(username);
+      if (existingUser) {
+        return res.status(409).json({ message: "Username already exists" });
+      }
+      
+      const user = await storage.createUser({
+        username,
+        email,
+        password,
+        plan: plan || "free",
+        role: "viewer",
+      });
+      
+      req.session.userId = user.id;
+      
+      res.status(201).json({
+        user: {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          plan: user.plan,
+          role: user.role,
+          features: user.features,
+        },
+      });
+    } catch (error) {
+      console.error("Registration error:", error);
+      res.status(500).json({ message: "Failed to register user" });
+    }
+  });
+
+  app.post("/api/auth/login", async (req: Request, res: Response) => {
+    try {
+      const { username, password } = req.body;
+      
+      if (!username || !password) {
+        return res.status(400).json({ message: "Username and password are required" });
+      }
+      
+      const user = await storage.verifyUserCredentials(username, password);
+      
+      if (!user) {
+        return res.status(401).json({ message: "Invalid username or password" });
+      }
+      
+      req.session.userId = user.id;
+      
+      res.json({
+        user: {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          plan: user.plan,
+          role: user.role,
+          features: user.features,
+          seatsUsed: user.seatsUsed,
+          seatsLimit: user.seatsLimit,
+          subscriptionStatus: user.subscriptionStatus,
+        },
+      });
+    } catch (error) {
+      console.error("Login error:", error);
+      res.status(500).json({ message: "Failed to login" });
+    }
+  });
+
+  app.post("/api/auth/logout", (req: Request, res: Response) => {
+    req.session.destroy((err) => {
+      if (err) {
+        return res.status(500).json({ message: "Failed to logout" });
+      }
+      res.json({ message: "Logged out successfully" });
+    });
+  });
+
   
   // Centralized feature gating middleware
   const requireFeature = (featureName: 'news' | 'compare' | 'evidence' | 'apiEnabled' | 'exportsEnabled') => {
     return async (req: any, res: any, next: any) => {
       try {
-        const userId = "user-1"; // In production: req.session.userId or JWT
+        const userId = req.session.userId;
+        
+        if (!userId) {
+          return res.status(401).json({ message: "Not authenticated" });
+        }
+        
         const user = await storage.getUserWithFeatures(userId);
         
         if (!user) {
@@ -37,7 +133,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Middleware to attach authenticated user without feature check
   const attachUser = async (req: any, res: any, next: any) => {
     try {
-      const userId = "user-1"; // In production: req.session.userId or JWT
+      const userId = req.session.userId;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
       const user = await storage.getUserWithFeatures(userId);
       
       if (!user) {
@@ -1181,10 +1282,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Session payload endpoint - critical for frontend gating
-  app.get("/api/session", async (req, res) => {
+  app.get("/api/session", async (req: Request, res: Response) => {
     try {
-      // For demo purposes, use the sample user. In production, get from session/auth
-      const userId = "user-1"; // Would come from req.session.userId or JWT
+      const userId = req.session.userId;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
       const user = await storage.getUserWithFeatures(userId);
       
       if (!user) {
