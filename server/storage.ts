@@ -3,8 +3,9 @@ import { randomUUID } from "crypto";
 import bcrypt from "bcrypt";
 import { getPlanFeatures } from "@shared/planConfig";
 import { drizzle } from "drizzle-orm/neon-serverless";
-import { neon } from "@neondatabase/serverless";
+import { Pool, neonConfig } from "@neondatabase/serverless";
 import { eq, desc, and, sql as drizzleSql, inArray, gte } from "drizzle-orm";
+import ws from "ws";
 
 export interface IStorage {
   // Users
@@ -2149,8 +2150,9 @@ export class DbStorage implements IStorage {
     if (!process.env.DATABASE_URL) {
       throw new Error("DATABASE_URL environment variable is required");
     }
-    const client = neon(process.env.DATABASE_URL);
-    this.db = drizzle(client, { schema: { users, brands, portals, portfolios, snapshots, marketplaceProfiles, riskAssessments, actionItems, evidences, newsItems, plans, billingEvents, telemetryEvents, forumEvidence } });
+    neonConfig.webSocketConstructor = ws;
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    this.db = drizzle({ client: pool, schema: { users, brands, portals, portfolios, snapshots, marketplaceProfiles, riskAssessments, actionItems, evidences, newsItems, plans, billingEvents, telemetryEvents, forumEvidence } });
   }
 
   // User methods
