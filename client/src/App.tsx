@@ -26,6 +26,7 @@ import GlobalNews from "@/pages/global-news";
 import PlanTester from "@/pages/plan-tester";
 import ExecutiveScorecard from "@/pages/executive-scorecard";
 import AuthPage from "@/pages/auth";
+import Profile from "@/pages/profile";
 import NotFound from "@/pages/not-found";
 import { useEffect } from "react";
 
@@ -64,6 +65,7 @@ function ProtectedRoutes() {
         <Route path="/benchmarks" component={Benchmarks} />
         <Route path="/alerts" component={Alerts} />
         <Route path="/settings" component={Settings} />
+        <Route path="/profile" component={Profile} />
         <Route path="/portal/:portalId" component={Overview} />
         <Route path="/portal/:portalId/lqi" component={LQI} />
         <Route path="/portal/:portalId/mei" component={MEI} />
