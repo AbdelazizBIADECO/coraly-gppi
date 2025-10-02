@@ -12,7 +12,9 @@ import {
   Menu,
   ChevronLeft,
   Compass,
-  Newspaper
+  Newspaper,
+  User,
+  LogOut
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +23,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useSession } from "@/hooks/useSession";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface SidebarProps {
   className?: string;
@@ -42,7 +49,27 @@ const admin = [
 
 export default function Sidebar({ className }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
+  const { user } = useSession();
+  const { toast } = useToast();
+
+  const handleLogout = async () => {
+    try {
+      await apiRequest("POST", "/api/auth/logout");
+      window.location.href = "/auth";
+    } catch (error) {
+      toast({
+        title: "Logout failed",
+        description: "Please try again",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const getUserInitials = () => {
+    if (!user?.username) return "U";
+    return user.username.substring(0, 2).toUpperCase();
+  };
 
   const NavItem = ({ item, isActive }: { item: any; isActive: boolean }) => (
     <Tooltip>
@@ -123,15 +150,55 @@ export default function Sidebar({ className }: SidebarProps) {
 
         {/* User Profile */}
         <div className="p-4 border-t border-border">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-secondary rounded-full flex-shrink-0" />
-            {!isCollapsed && (
-              <div className="truncate">
-                <p className="text-sm font-medium text-foreground">John Doe</p>
-                <p className="text-xs text-muted-foreground">Enterprise</p>
-              </div>
-            )}
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button 
+                variant="ghost" 
+                className="w-full justify-start p-0 h-auto hover:bg-accent"
+                data-testid="button-user-menu-sidebar"
+              >
+                <div className="flex items-center gap-3 w-full">
+                  <Avatar className="w-8 h-8 flex-shrink-0">
+                    <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+                      {getUserInitials()}
+                    </AvatarFallback>
+                  </Avatar>
+                  {!isCollapsed && (
+                    <div className="truncate text-left">
+                      <p className="text-sm font-medium text-foreground" data-testid="text-username-sidebar">{user?.username}</p>
+                      <p className="text-xs text-muted-foreground capitalize" data-testid="text-plan-sidebar">
+                        {user?.plan?.replace(/_/g, ' ')}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56" align="end" side="top">
+              <DropdownMenuLabel className="font-normal">
+                <div className="flex flex-col space-y-1">
+                  <p className="text-sm font-medium leading-none">{user?.username}</p>
+                  <p className="text-xs leading-none text-muted-foreground capitalize">
+                    {user?.plan?.replace(/_/g, ' ')} Plan
+                  </p>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => setLocation("/profile")} data-testid="menu-item-profile-sidebar">
+                <User className="mr-2 h-4 w-4" />
+                <span>Profile</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setLocation("/settings")} data-testid="menu-item-settings-sidebar">
+                <Settings className="mr-2 h-4 w-4" />
+                <span>Settings</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleLogout} data-testid="menu-item-logout-sidebar">
+                <LogOut className="mr-2 h-4 w-4" />
+                <span>Log out</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         {/* Collapse Toggle */}
