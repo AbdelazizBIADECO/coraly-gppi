@@ -18,7 +18,11 @@ The backend is an Express.js server with TypeScript, following a RESTful API des
 
 ## Data Storage Solutions
 
-The primary database is PostgreSQL, hosted on Neon for scalability. Drizzle ORM manages database interactions and migrations. The schema is normalized, supporting multi-tenant portfolio management, time-series data, and complex scoring metrics, with JSON fields for flexible data.
+The system uses a hybrid storage approach:
+- **User Data**: Stored in PostgreSQL (hosted on Neon) with Drizzle ORM for type-safe database interactions. This ensures user accounts, authentication, and plan information persist across server restarts.
+- **Application Data**: Brands, portals, snapshots, marketplace profiles, and other analytics data remain in-memory for fast access and simplified development.
+
+The HybridStorage class combines both approaches, routing user operations to the database while keeping all other data in memory.
 
 ## Authentication and Authorization
 
