@@ -14,7 +14,7 @@ import { PercentileBadge } from "@/components/ui/percentile-badge";
 import { EvidenceDisplay } from "@/components/ui/evidence-display";
 import BlurPreviewCard from "@/components/paywall/BlurPreviewCard";
 import UpsellModal from "@/components/paywall/UpsellModal";
-import { useSession } from "@/contexts/SessionContext";
+import { useSession } from "@/hooks/useSession";
 import { Portal, Snapshot } from "@shared/schema";
 import { cn } from "@/lib/utils";
 import { Link } from "wouter";

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTheme } from "@/hooks/use-theme";
-import { useSession } from "@/contexts/SessionContext";
+import { useSession } from "@/hooks/useSession";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";

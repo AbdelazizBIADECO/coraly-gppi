@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { useSession } from "@/contexts/SessionContext";
+import { useSession } from "@/hooks/useSession";
 import UpsellModal from "./UpsellModal";
 import { useState } from "react";
 import type { UserFeatures, PlanKey } from "@shared/schema";

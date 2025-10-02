@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RefreshCw, ArrowUpRight } from "lucide-react";
 import { NewsItem } from "@shared/schema";
 import { PlanGate, NewsPreviewComponent } from "@/components/paywall";
-import { useSession } from "@/contexts/SessionContext";
+import { useSession } from "@/hooks/useSession";
 import type { NewsPreviewItem } from "@/components/paywall";
 
 interface PortalNewsResponse {

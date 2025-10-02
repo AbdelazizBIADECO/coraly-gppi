@@ -4,7 +4,8 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/hooks/use-theme";
-import { SessionProvider, useSession } from "@/contexts/SessionContext";
+import { SessionProvider } from "@/contexts/SessionContext";
+import { useSession } from "@/hooks/useSession";
 import AppLayout from "@/components/layout/app-layout";
 import Overview from "@/pages/overview";
 import Explorer from "@/pages/explorer";
@@ -30,13 +31,13 @@ import { useEffect } from "react";
 
 function ProtectedRoutes() {
   const { user, isLoading } = useSession();
-  const [location, setLocation] = useLocation();
+  const [, setLocation] = useLocation();
 
   useEffect(() => {
-    if (!isLoading && !user && location !== "/auth") {
+    if (!isLoading && !user) {
       setLocation("/auth");
     }
-  }, [user, isLoading, location, setLocation]);
+  }, [user, isLoading, setLocation]);
 
   if (isLoading) {
     return (
@@ -50,7 +51,7 @@ function ProtectedRoutes() {
   }
 
   if (!user) {
-    return null;
+    return <AuthPage />;
   }
 
   return (
@@ -86,14 +87,7 @@ function ProtectedRoutes() {
 }
 
 function Router() {
-  return (
-    <Switch>
-      <Route path="/auth" component={AuthPage} />
-      <Route path="/:rest*">
-        {() => <ProtectedRoutes />}
-      </Route>
-    </Switch>
-  );
+  return <ProtectedRoutes />;
 }
 
 function App() {

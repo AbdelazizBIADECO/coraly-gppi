@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import ScoreGauge from "@/components/dashboard/score-gauge";
 import { PlanGate, BlurPreviewCard } from "@/components/paywall";
-import { useSession } from "@/contexts/SessionContext";
+import { useSession } from "@/hooks/useSession";
 import { IndexLabel } from "@/components/ui/index-label";
 import { EvidenceDisplay } from "@/components/ui/evidence-display";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";

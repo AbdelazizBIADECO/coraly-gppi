@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { User, UserFeatures, PlanKey } from "@shared/schema";
 
@@ -23,21 +23,14 @@ export interface SessionContextType {
   refreshSession: () => void;
 }
 
-const SessionContext = createContext<SessionContextType | undefined>(undefined);
-
-export function useSession() {
-  const context = useContext(SessionContext);
-  if (context === undefined) {
-    throw new Error('useSession must be used within a SessionProvider');
-  }
-  return context;
-}
+export const SessionContext = createContext<SessionContextType | undefined>(undefined);
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const { data, isLoading, error, refetch } = useQuery<{ user: SessionUser }>({
     queryKey: ['/api/session'],
     staleTime: 5 * 60 * 1000, // 5 minutes
-    retry: false
+    retry: false,
+    refetchOnWindowFocus: false,
   });
 
   const user = data?.user || null;

@@ -19,7 +19,7 @@ import DSHI from "@/pages/dshi";
 import PFOS from "@/pages/pfos";
 import MarketplaceProfile from "@/pages/marketplace-profile";
 import { PlanGate } from "@/components/paywall";
-import { useSession } from "@/contexts/SessionContext";
+import { useSession } from "@/hooks/useSession";
 import { ConfidenceBadge } from "@/components/ui/confidence-badge";
 import InvestorRiskCard from "@/components/investor/InvestorRiskCard";
 

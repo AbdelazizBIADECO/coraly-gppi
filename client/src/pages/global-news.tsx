@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { RefreshCw, TrendingUp, AlertTriangle, Globe, Lock } from "lucide-react";
 import { NewsItem } from "@shared/schema";
 import { PlanGate, NewsPreviewComponent, UpsellModal } from "@/components/paywall";
-import { useSession } from "@/contexts/SessionContext";
+import { useSession } from "@/hooks/useSession";
 import type { NewsPreviewItem } from "@/components/paywall";
 import { useToast } from "@/hooks/use-toast";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";

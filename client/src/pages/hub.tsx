@@ -31,7 +31,7 @@ import { IndexLabel } from "@/components/ui/index-label";
 import { PercentileBadge } from "@/components/ui/percentile-badge";
 import { EvidenceDisplay } from "@/components/ui/evidence-display";
 import { TimestampDisplay } from "@/components/ui/timestamp-display";
-import { useSession } from "@/contexts/SessionContext";
+import { useSession } from "@/hooks/useSession";
 
 interface DashboardStats {
   portfolioSummary: {

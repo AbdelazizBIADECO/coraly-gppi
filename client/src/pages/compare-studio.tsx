@@ -18,7 +18,7 @@ import { Brand, Portal, Snapshot } from "@shared/schema";
 import { cn } from "@/lib/utils";
 import { PlanGate, BlurPreviewCard } from "@/components/paywall";
 import UpsellModal from "@/components/paywall/UpsellModal";
-import { useSession } from "@/contexts/SessionContext";
+import { useSession } from "@/hooks/useSession";
 
 interface ComparisonPortal {
   portal: Portal;

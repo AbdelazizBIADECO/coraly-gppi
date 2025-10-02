@@ -1,4 +1,4 @@
-import { useSession } from "@/contexts/SessionContext";
+import { useSession } from "@/hooks/useSession";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { PlanKey, UserFeatures } from "@shared/schema";
 
