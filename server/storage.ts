@@ -1505,6 +1505,12 @@ export class MemStorage implements IStorage {
       password: hashedPassword,
       role: insertUser.role || "viewer",
       plan,
+      seatsUsed: insertUser.seatsUsed || 1,
+      seatsLimit: insertUser.seatsLimit || 1,
+      billingEmail: insertUser.billingEmail || null,
+      stripeCustomerId: insertUser.stripeCustomerId || null,
+      subscriptionStatus: insertUser.subscriptionStatus || "active",
+      subscriptionEndsAt: insertUser.subscriptionEndsAt || null,
       features,
       createdAt: new Date(),
       updatedAt: new Date()
