@@ -13,7 +13,7 @@ import {
   plans,
   billingEvents,
   telemetryEvents,
-  forumEvidences,
+  forumEvidence,
   type User,
   type InsertUser,
   type Brand,
@@ -430,7 +430,7 @@ export class DbStorage implements IStorage {
     country?: string,
     limit?: number
   ): Promise<ForumEvidence[]> {
-    let query = db.select().from(forumEvidences).where(eq(forumEvidences.portalId, portalId));
+    let query = db.select().from(forumEvidence).where(eq(forumEvidence.portalId, portalId));
 
     const results = await query;
     let filtered = results;
@@ -462,8 +462,8 @@ export class DbStorage implements IStorage {
   }> {
     const evidence = await db
       .select()
-      .from(forumEvidences)
-      .where(eq(forumEvidences.portalId, portalId));
+      .from(forumEvidence)
+      .where(eq(forumEvidence.portalId, portalId));
 
     const positiveMap = new Map<string, number>();
     const negativeMap = new Map<string, number>();
@@ -492,7 +492,7 @@ export class DbStorage implements IStorage {
   }
 
   async createForumEvidence(evidence: InsertForumEvidence): Promise<ForumEvidence> {
-    const result = await db.insert(forumEvidences).values(evidence).returning();
+    const result = await db.insert(forumEvidence).values(evidence).returning();
     return result[0];
   }
 }
