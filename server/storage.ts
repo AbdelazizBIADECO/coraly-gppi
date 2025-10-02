@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 import bcrypt from "bcrypt";
 import { getPlanFeatures } from "@shared/planConfig";
 import { drizzle } from "drizzle-orm/neon-serverless";
-import { Pool, neon } from "@neondatabase/serverless";
+import { neon } from "@neondatabase/serverless";
 import { eq, desc, and, sql as drizzleSql, inArray, gte } from "drizzle-orm";
 
 export interface IStorage {
