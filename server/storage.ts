@@ -2547,4 +2547,212 @@ export class DbStorage implements IStorage {
   }
 }
 
-export const storage = new DbStorage();
+// Hybrid Storage: Users in PostgreSQL, everything else in memory
+export class HybridStorage implements IStorage {
+  private memStorage: MemStorage;
+  private dbStorage: DbStorage;
+
+  constructor() {
+    this.memStorage = new MemStorage();
+    this.dbStorage = new DbStorage();
+  }
+
+  // User methods - use PostgreSQL
+  async getUser(id: string): Promise<User | undefined> {
+    return this.dbStorage.getUser(id);
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    return this.dbStorage.getUserByUsername(username);
+  }
+
+  async createUser(user: InsertUser): Promise<User> {
+    return this.dbStorage.createUser(user);
+  }
+
+  async verifyUserCredentials(username: string, password: string): Promise<User | null> {
+    return this.dbStorage.verifyUserCredentials(username, password);
+  }
+
+  async updateUserPlan(userId: string, planKey: PlanKey, features?: any): Promise<User | undefined> {
+    return this.dbStorage.updateUserPlan(userId, planKey, features);
+  }
+
+  async getUserWithFeatures(userId: string): Promise<User | undefined> {
+    return this.dbStorage.getUserWithFeatures(userId);
+  }
+
+  // All other methods - use in-memory storage
+  async getBrand(id: string): Promise<Brand | undefined> {
+    return this.memStorage.getBrand(id);
+  }
+
+  async getAllBrands(): Promise<Brand[]> {
+    return this.memStorage.getAllBrands();
+  }
+
+  async createBrand(brand: InsertBrand): Promise<Brand> {
+    return this.memStorage.createBrand(brand);
+  }
+
+  async getPortal(id: string): Promise<Portal | undefined> {
+    return this.memStorage.getPortal(id);
+  }
+
+  async getAllPortals(): Promise<Portal[]> {
+    return this.memStorage.getAllPortals();
+  }
+
+  async getPortalsByBrand(brandId: string): Promise<Portal[]> {
+    return this.memStorage.getPortalsByBrand(brandId);
+  }
+
+  async createPortal(portal: InsertPortal): Promise<Portal> {
+    return this.memStorage.createPortal(portal);
+  }
+
+  async getPortfolio(id: string): Promise<Portfolio | undefined> {
+    return this.memStorage.getPortfolio(id);
+  }
+
+  async getPortfoliosByUser(userId: string): Promise<Portfolio[]> {
+    return this.memStorage.getPortfoliosByUser(userId);
+  }
+
+  async createPortfolio(portfolio: InsertPortfolio): Promise<Portfolio> {
+    return this.memStorage.createPortfolio(portfolio);
+  }
+
+  async getSnapshot(id: string): Promise<Snapshot | undefined> {
+    return this.memStorage.getSnapshot(id);
+  }
+
+  async getLatestSnapshotByPortal(portalId: string): Promise<Snapshot | undefined> {
+    return this.memStorage.getLatestSnapshotByPortal(portalId);
+  }
+
+  async getSnapshotsByPortal(portalId: string): Promise<Snapshot[]> {
+    return this.memStorage.getSnapshotsByPortal(portalId);
+  }
+
+  async getAllSnapshots(): Promise<Snapshot[]> {
+    return this.memStorage.getAllSnapshots();
+  }
+
+  async createSnapshot(snapshot: InsertSnapshot): Promise<Snapshot> {
+    return this.memStorage.createSnapshot(snapshot);
+  }
+
+  async getMarketplaceProfile(portalId: string): Promise<MarketplaceProfile | undefined> {
+    return this.memStorage.getMarketplaceProfile(portalId);
+  }
+
+  async createMarketplaceProfile(profile: InsertMarketplaceProfile): Promise<MarketplaceProfile> {
+    return this.memStorage.createMarketplaceProfile(profile);
+  }
+
+  async getRiskAssessment(portalId: string): Promise<RiskAssessment | undefined> {
+    return this.memStorage.getRiskAssessment(portalId);
+  }
+
+  async createRiskAssessment(assessment: InsertRiskAssessment): Promise<RiskAssessment> {
+    return this.memStorage.createRiskAssessment(assessment);
+  }
+
+  async getActionItem(id: string): Promise<ActionItem | undefined> {
+    return this.memStorage.getActionItem(id);
+  }
+
+  async getActionItemsByPortal(portalId: string): Promise<ActionItem[]> {
+    return this.memStorage.getActionItemsByPortal(portalId);
+  }
+
+  async createActionItem(actionItem: InsertActionItem): Promise<ActionItem> {
+    return this.memStorage.createActionItem(actionItem);
+  }
+
+  async updateActionItemStatus(id: string, status: string): Promise<ActionItem | undefined> {
+    return this.memStorage.updateActionItemStatus(id, status);
+  }
+
+  async getEvidenceByClaimKey(claimKey: string): Promise<Evidence | undefined> {
+    return this.memStorage.getEvidenceByClaimKey(claimKey);
+  }
+
+  async listEvidenceByPortal(portalId: string): Promise<Evidence[]> {
+    return this.memStorage.listEvidenceByPortal(portalId);
+  }
+
+  async getAllEvidences(): Promise<Evidence[]> {
+    return this.memStorage.getAllEvidences();
+  }
+
+  async upsertEvidence(evidence: InsertEvidence): Promise<Evidence> {
+    return this.memStorage.upsertEvidence(evidence);
+  }
+
+  async coverageForKeys(keys: string[]): Promise<{ total: number; evidenced: number; missingKeys: string[] }> {
+    return this.memStorage.coverageForKeys(keys);
+  }
+
+  async getNewsItem(id: string): Promise<NewsItem | undefined> {
+    return this.memStorage.getNewsItem(id);
+  }
+
+  async getNewsForPortal(portalId: string, filters?: NewsFilters): Promise<{ items: NewsItem[]; nextCursor?: string }> {
+    return this.memStorage.getNewsForPortal(portalId, filters);
+  }
+
+  async getGlobalNews(filters?: GlobalNewsFilters): Promise<{ items: NewsItem[]; nextCursor?: string }> {
+    return this.memStorage.getGlobalNews(filters);
+  }
+
+  async createNewsItem(newsItem: InsertNewsItem): Promise<NewsItem> {
+    return this.memStorage.createNewsItem(newsItem);
+  }
+
+  async getPlan(planKey: PlanKey): Promise<Plan | undefined> {
+    return this.memStorage.getPlan(planKey);
+  }
+
+  async getAllPlans(): Promise<Plan[]> {
+    return this.memStorage.getAllPlans();
+  }
+
+  async createPlan(plan: InsertPlan): Promise<Plan> {
+    return this.memStorage.createPlan(plan);
+  }
+
+  async createBillingEvent(event: InsertBillingEvent): Promise<BillingEvent> {
+    return this.memStorage.createBillingEvent(event);
+  }
+
+  async getBillingEventsByUser(userId: string): Promise<BillingEvent[]> {
+    return this.memStorage.getBillingEventsByUser(userId);
+  }
+
+  async createTelemetryEvent(event: InsertTelemetryEvent): Promise<TelemetryEvent> {
+    return this.memStorage.createTelemetryEvent(event);
+  }
+
+  async getTelemetryEventsByUser(userId: string, limit?: number): Promise<TelemetryEvent[]> {
+    return this.memStorage.getTelemetryEventsByUser(userId, limit);
+  }
+
+  async getForumEvidence(portalId: string, country?: string, limit?: number): Promise<ForumEvidence[]> {
+    return this.memStorage.getForumEvidence(portalId, country, limit);
+  }
+
+  async getForumDrivers(portalId: string, window?: string): Promise<{
+    positive: { driver: string; count: number }[];
+    negative: { driver: string; count: number }[];
+  }> {
+    return this.memStorage.getForumDrivers(portalId, window);
+  }
+
+  async createForumEvidence(evidence: InsertForumEvidence): Promise<ForumEvidence> {
+    return this.memStorage.createForumEvidence(evidence);
+  }
+}
+
+export const storage = new HybridStorage();
