@@ -1,0 +1,146 @@
+Here’s a deep, practical pass on your Compare Studio. I’m focusing on (1) making comparisons decision-ready, (2) eliminating ambiguity (zeros ≠ no data), and (3) shortening the path from “see the gap” → “know why” → “know what to do”.
+
+1) What’s working vs. what’s hurting
+
+Working
+
+Clear tab model (Scorecards / Radar / Matrix / Trends).
+
+Chip-based portal picker and “Save / Export” affordances.
+
+Familiar metric set (LQI, MEI, DSHI, PFOS, CWV).
+
+Hurting
+
+Zeros are ambiguous (is it truly 0 or “no data this period”?).
+
+No gap narrative: who wins overall, by how much, and why.
+
+No alignment guardrails (same region, period, portal type).
+
+No driver view (which subcomponents contribute to the gap).
+
+No action affordance (how to close gaps: fixes, evidence).
+
+Trends are a tab, but not visible enough during scorecard review.
+
+2) Information architecture — restructure the page
+A. Summary header (always visible)
+
+Head-to-head headline:
+“Property Finder leads OLX Brasil by +13.4 GPPI points (last 30 days)”
+
+Win/Loss tally (tiny chips): PF wins 4/5 metrics, OLX wins 0/5, 1 N/A.
+
+Context chips: Region(s) in scope, device mix (Mobile/Desktop), date range, data freshness (as-of).
+
+Caveat chips (auto): N/A data present, Different regions, Sample sizes low.
+
+This header kills ambiguity and gives an exec the answer in 3 seconds.
+
+B. Three-panel layout below header
+
+Scorecards (left) — you already have this table.
+
+Drivers (center) — new panel: “Explain the gap”.
+
+Actions & Evidence (right) — pinned drawer that updates on cell click.
+
+3) Scorecards — clarity & density upgrades
+
+Replace zeros with N/A
+
+Show N/A badge and a tooltip: “No score for this portal & period. Click to view data coverage.”
+
+Zeros should be reserved for a true zero.
+
+Add deltas + ranks inline
+
+Each row shows: PF score, OLX score, Δ PF–OLX, market percentile (small badge), and trend sparkline (last 8 scans).
+
+Consistent unit labels
+
+CWV row shows % pass (mobile/desktop toggle).
+
+Index rows show 0–100 scale with subtle progress bars.
+
+Row click = drill
+
+Clicking “MEI” takes you to MEI drill for both portals side-by-side (new tab below).
+
+4) New “Drivers” panel — explain the difference
+
+For the currently selected metric row, show a compact attribution card:
+
+Contribution bars (stacked): break the index into its subcomponents (e.g., MEI → Consumers, Agents, Employees; LQI → Images, Copy, Freshness, Duplicates, Geography, Media enrichment).
+
+Δ contribution: “PF leads OLX by +6.8 in LQI, driven by Image Quality (+3.1) and Freshness (+2.4); OLX ahead in none.”
+
+Confidence badge per subcomponent (High/Med/Low) if you have uncertainty flags.
+
+Top evidence chips (1-click opens Evidence drawer): App ratings, Refund policy, Verification links, etc.
+
+This turns “PF 78 vs OLX 0” into “PF wins because of X and Y components”.
+
+5) Matrix & Radar — make them analytical (not decorative)
+Radar
+
+Show normalized percentiles (0–100) rather than raw scores to compare different scales.
+
+Add a cohort ring (median of peer set) for context (toggle on/off).
+
+Matrix (heatmap)
+
+Rows = subcomponents (e.g., LQI: Images, Freshness, Copy…).
+
+Columns = portals.
+
+Cells = color-scaled z-scores/percentiles (green better, red worse).
+
+Column totals = overall index (reiterates scorecards).
+
+Click cell → deep link to that subcomponent drill.
+
+6) Trends — keep in view while comparing
+
+In-row sparklines already suggested; keep the Trends tab for a larger view:
+
+Side-by-side lines with date alignment and release/event markers (if your evidence contains “app release” or “policy change” dates).
+
+Volatility band (shaded) to show stability.
+
+7) Actions & Evidence — make it a workflow
+
+Right drawer turns into a two-tab pane:
+
+Actions
+
+Auto-populate top 3 suggested fixes per metric gap, each tagged with estimated impact (from your indices, e.g., “Add 3D tours to premium listings → +6–8 LQI points”).
+
+“Create Task” pushes an Action Item to your action_items table (critical/high/medium/low + owner + index_affected + evidenceUrls).
+
+Evidence
+
+Render sources/snippets verbatim; filter by metric and portal.
+
+Quick copy link for sharing.
+
+(This reuses your platform’s evidence & action schema with no new tables.)
+
+8) Portal picker — smarter and faster
+
+Autosuggest portals by region/vertical of the first selected portal.
+
+Cohort presets: “Top 5 in UAE Real-Estate”, “MENA Peers”, “Global Leaders (P90+)”.
+
+Multi-select up to 6 portals → matrix & radar accommodate many; scorecards switch to ranked list view.
+
+9) Guardrails & hygiene (reduce false conclusions)
+
+Data alignment banner if portals differ on:
+
+Date range coverage, region set, device mix, data freshness.
+
+Coverage widget (popover on N/A): shows which inputs are missing (e.g., no Android app, no Trustpilot profile, CWV not available).
+
+Sample-size indicator where applicable (e.g., app ratings): small “n=” chip with color threshold when n < 1000.

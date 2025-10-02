@@ -1,0 +1,333 @@
+love these LQI mocks — they’re strong. here’s a build-ready, deep analysis that maps your screens to the live DB, fills gaps, and gives engineering the exact fields, components, formulas, and hooks to ship.
+
+1) Coverage check vs current DB (snapshots.lqi)
+
+You already store:
+
+score, percentile, trend ✅
+
+subs.imageQuality → avg / p10 / issues ✅
+
+subs.mediaCoverage → imagesAvg / videoPct / tourPct ✅
+
+subs.freshness → medianDays / p90Days ✅
+
+subs.description → charCountAvg / readingGrade / schemaDetected ✅
+
+subs.duplication → clusterRatio / dupPercent ✅
+
+What the new LQI screens add (gaps)
+
+Freshness cohorts (fresh/recent/stale %), weekly update rate, per-field age (price/image/description), automation status.
+
+Duplicate detail (exact/near/suspected counts), top clusters table, detection methodology panel.
+
+Media enhancement targets & gaps, Image Compression Score, Lazy Loading Score, prioritized actions and a 90-day roadmap.
+
+Geographic coverage (active markets, density, coverage score), location data quality (coordinate accuracy, address completeness), area performance (per-area LQI).
+
+Images tab: distribution charts (avg / p10), advanced media coverage (video / 3D).
+
+Listings Requiring Attention table (links back to your portal analytics).
+
+2) Schema upgrade (TypeScript type expansion only)
+
+You can keep a single jsonb column for snapshots.lqi; just expand the $type in shared/schema.ts. No DB migration necessary.
+
+// in snapshots.lqi $type
+lqi: jsonb("lqi").$type<{
+  score: number;
+  percentile: number;
+  trend: number;
+
+  subs: {
+    imageQuality: {
+      avg: number; p10: number; issues: string[];
+      distribution?: { bucket: string; listings: number }[]; // NEW (e.g., 0-3, 3-6, 6-8, 8-10)
+    };
+    mediaCoverage: {
+      imagesAvg: number; videoPct: number; tourPct: number;
+      advanced?: { videoCoveragePct?: number; virtualToursPct?: number }; // NEW
+    };
+    freshness: {
+      medianDays: number; p90Days: number;
+      cohorts?: { freshPct: number; recentPct: number; stalePct: number }; // NEW
+      weeklyUpdateRatePct?: number;                                         // NEW
+      fieldAges?: { priceAvgDays?: number; imageAvgDays?: number; descAvgDays?: number }; // NEW
+      automation?: { autoSyncPct?: number; manualOnlyPct?: number };        // NEW
+    };
+    description: {
+      charCountAvg: number; readingGrade: number; schemaDetected: boolean;
+      language?: { primary: string; secondary?: string[] };                 // optional
+    };
+    duplication: {
+      clusterRatio: number; dupPercent: number;
+      breakdown?: { exactCount: number; nearCount: number; suspectedCount: number }; // NEW
+      topClusters?: { clusterId: string; primaryListing: string; duplicates: number; match: number; source: string; action?: "merge"|"review"|"flag" }[]; // NEW
+      methodology?: { definition: string; notes?: string };                  // NEW
+    };
+  };
+
+  mediaEnhancement?: {
+    targets?: { metric: "videoCoverage"|"tourCoverage"|"imagesPerListing"; current: number; target: number }[]; // NEW
+    qualityMetrics?: { imageCompressionScore?: number; lazyLoadingScore?: number }; // NEW
+    priorityActions?: { severity: "Critical"|"High"|"Medium"|"Low"; title: string; estLqiPoints?: number; effort?: "Low"|"Medium"|"High"; listingsAffected?: number }[]; // NEW
+    roadmap90d?: { month: "1"|"2"|"3"; bullets: string[] }[]; // NEW
+  };
+
+  geography?: {
+    activeMarkets: number; coverageScorePct: number; avgDensityPerKm2?: number; // NEW
+    marketBreakdown?: { name: string; areas: number; pct: number }[]; // NEW
+    locationQuality?: {
+      coordAccuracyPct?: number; approxPct?: number; missingCoordPct?: number;
+      addressCompletenessPct?: number; missingUnitPct?: number; invalidPct?: number;
+    };
+    areaPerformance?: {
+      best: { area: string; listings: number; lqiScore: number }[];
+      needImprovement: { area: string; listings: number; lqiScore: number }[];
+    };
+  };
+
+  // list-level issues for deep drill in portal analytics
+  listingsRequiringAttention?: { // NEW
+    total: number;
+    sample?: { id: string; url: string; score?: number; issues?: string[] }[];
+  };
+}>()
+
+
+This mirrors every panel on your screens. Each addition is optional so legacy snapshots continue to validate.
+
+3) Components (new UI and props)
+
+Drop these under /components/lqi (Tailwind/React).
+
+LqiScoreHeader.tsx
+Props: { score:number; percentile:number; trend:number; qualityIssues?: number; badges?: string[] }
+
+ImageQualityCard.tsx
+Props: { avg:number; p10:number; issues:string[]; distribution?: {bucket:string; listings:number}[] }
+
+MediaCoverageCard.tsx
+Props: { imagesAvg:number; videoPct:number; tourPct:number; advanced?: {videoCoveragePct?:number; virtualToursPct?:number} }
+
+FreshnessSummary.tsx
+Props: { medianDays:number; p90Days:number; cohorts?:{freshPct:number; recentPct:number; stalePct:number}; weeklyUpdateRatePct?:number; fieldAges?:{priceAvgDays?:number; imageAvgDays?:number; descAvgDays?:number}; automation?:{autoSyncPct?:number; manualOnlyPct?:number} }
+
+DuplicateSummary.tsx
+Props: { dupPercent:number; clusterRatio:number; breakdown?:{exactCount:number; nearCount:number; suspectedCount:number}; methodology?:{definition:string; notes?:string} }
+
+TopDuplicateClustersTable.tsx
+Props: { rows:{clusterId:string; primaryListing:string; duplicates:number; match:number; source:string; action?:'merge'|'review'|'flag'}[]; onAction?: (clusterId, action) => void }
+
+MediaEnhancementOpportunities.tsx
+Props: { targets?:{metric:'videoCoverage'|'tourCoverage'|'imagesPerListing'; current:number; target:number}[]; qualityMetrics?:{imageCompressionScore?:number; lazyLoadingScore?:number}; priorityActions?:{severity:'Critical'|'High'|'Medium'|'Low'; title:string; estLqiPoints?:number; effort?:'Low'|'Medium'|'High'; listingsAffected?:number}[]; roadmap90d?:{month:'1'|'2'|'3'; bullets:string[]}[] }
+
+GeographyCoverageCard.tsx
+Props: { activeMarkets:number; coverageScorePct:number; avgDensityPerKm2?:number; marketBreakdown?:{name:string; areas:number; pct:number}[] }
+
+LocationDataQualityCard.tsx
+Props: { coordAccuracyPct?:number; approxPct?:number; missingCoordPct?:number; addressCompletenessPct?:number; missingUnitPct?:number; invalidPct?:number }
+
+AreaPerformanceLists.tsx
+Props: { best:{area:string; listings:number; lqiScore:number}[]; needImprovement:{area:string; listings:number; lqiScore:number}[] }
+
+ListingsAttentionTable.tsx
+Props: { sample?:{id:string; url:string; score?:number; issues?:string[]}[]; onOpenPortal?: () => void }
+
+All cards accept optional evidence?: EvidenceItem[] if you want chips on specific metrics.
+
+4) Scoring & metric definitions (to make charts consistent)
+
+Use these explicit formulas so design → data stays aligned.
+
+4.1 Freshness cohorts
+
+freshPct = listings_updated_within(≤7d) / total_listings
+
+recentPct = listings_updated_within(8–30d) / total_listings
+
+stalePct = 1 - (freshPct + recentPct)
+
+weeklyUpdateRatePct = listings_updated_during_last_7d / total_listings
+
+4.2 Field age averages
+
+priceAvgDays = avg(now - priceLastUpdated)
+
+imageAvgDays = avg(now - lastImageAddedOrUpdated)
+
+descAvgDays = avg(now - descriptionLastEdited)
+
+4.3 Duplication
+
+dupPercent = listings_in_duplicate_clusters / total_listings
+
+clusterRatio = total_duplicate_clusters / total_listings
+
+Breakdown rules
+
+exact: normalized signature match = 100%
+
+near: similarity ≥ 90% and < 100%
+
+suspected: similarity ≥ 80% and < 90%
+
+4.4 Media enhancement scores
+
+imageCompressionScore (0–100): invert normalized average bytes/pixel across hero/gallery images, adjusted for AVIF/WebP usage and CWV LCP deltas.
+
+lazyLoadingScore (0–100): best practice checklist (native loading attr on non-critical imgs, viewport thresholding, preconnects) minus penalties for content shifts.
+
+4.5 Geography coverage score
+
+coverageScorePct = weighted_areas_covered / total_target_areas, weights by search demand (impressions) if available; fallback weight=1.
+
+4.6 LQI composite (shown 78/100)
+
+Keep your current composite, but publish weights in code comments:
+LQI = 0.35*ImageQuality + 0.25*Freshness + 0.2*MediaCoverage + 0.1*Duplication + 0.1*DescriptionQuality
+(Expose weights in an admin JSON for portability.)
+
+5) Data plumbing
+
+Source of truth: nightly job builds a listing facts table (not exposed in DB schema you shared) from portal analytics. LQI snapshot aggregates from that.
+
+Duplicate clusters: keep them out of the primary DB unless you need history; otherwise fetch on demand from analytics service (the “View Duplicate Clusters” button).
+
+Evidence: add claimKeys for “dupPercent_YYYYMMDD”, “freshness_median_YYYYMMDD”, etc., and link them from LQI page via Evidence chips.
+
+6) Monetization hooks (clear, minimal-engineering)
+
+Free: Overview, Images, Copy cards; a few sample rows in “Listings Requiring Attention”.
+
+Premium:
+
+Export Freshness cohort CSV, Top duplicate clusters CSV, Media Roadmap PDF.
+
+Automation advisor: show which feed/source is manual; recommended auto-sync partners.
+
+Target planner: set targets in Media Enhancement and receive impact forecast (+X LQI).
+
+Segment save: save area filters & deliver weekly delta email.
+
+7) Compliance & conflicts
+
+No PII in LQI UI. Listing IDs/URLs are fine; avoid phone/emails in tables.
+
+Coordinates: display accuracy % only; do not reveal exact lat/long unless tenant permits.
+
+Evidence: badge each cohort/dup metric with period (“as of 2025-08”) and source (portal analytics vs. 3rd-party).
+
+Methodology panel prevents “black-box” risk for clients (explains near/ suspected thresholds).
+
+Accessibility: the “lazy loading” score should map to tangible WCAG/CLS/LCP improvements—avoid shaming language.
+
+8) Action Item generation (ties to your action_items table)
+
+For every high-impact card, surface a one-click “Create action”:
+
+Examples
+
+“Reduce stalePct from 23% → <10%” → priority=high, effort=medium, indexAffected="lqi", impactPoints=+12, howToFix prefilled (automation + alerts).
+
+“Merge duplicate cluster DUP-001” → priority=critical, effort=low, impactPoints=+6.
+
+9) Example snapshot payload (fills the new bits)
+{
+  "score": 78,
+  "percentile": 85,
+  "trend": 2.3,
+  "subs": {
+    "imageQuality": {
+      "avg": 8.2, "p10": 6.1,
+      "issues": ["Low resolution images", "Watermark issues"],
+      "distribution": [
+        {"bucket":"0-3","listings":120},
+        {"bucket":"3-6","listings":680},
+        {"bucket":"6-8","listings":1540},
+        {"bucket":"8-10","listings":960}
+      ]
+    },
+    "mediaCoverage": {
+      "imagesAvg": 12.4, "videoPct": 15.0, "tourPct": 8.0,
+      "advanced": { "videoCoveragePct": 15.0, "virtualToursPct": 8.0 }
+    },
+    "freshness": {
+      "medianDays": 7, "p90Days": 21,
+      "cohorts": { "freshPct": 32, "recentPct": 45, "stalePct": 23 },
+      "weeklyUpdateRatePct": 12.5,
+      "fieldAges": { "priceAvgDays": 3.2, "imageAvgDays": 18.5, "descAvgDays": 45.8 },
+      "automation": { "autoSyncPct": 78, "manualOnlyPct": 22 }
+    },
+    "description": { "charCountAvg": 847, "readingGrade": 8.2, "schemaDetected": true },
+    "duplication": {
+      "clusterRatio": 0.12, "dupPercent": 0.085,
+      "breakdown": { "exactCount": 156, "nearCount": 89, "suspectedCount": 43 },
+      "topClusters": [
+        { "clusterId":"DUP-001", "primaryListing":"Marina Heights Tower 2BR", "duplicates":4, "match":0.998, "source":"MLS + Agent Portals", "action":"merge" },
+        { "clusterId":"DUP-002", "primaryListing":"Downtown Loft Studio", "duplicates":3, "match":0.962, "source":"Import Overlap", "action":"review" }
+      ],
+      "methodology": { "definition":"Exact=100% signature; Near=≥90%; Suspected=≥80% <90%", "notes":"Clusters formed by locality + title + image hash." }
+    }
+  },
+  "mediaEnhancement": {
+    "targets": [
+      { "metric":"videoCoverage","current":15,"target":25 },
+      { "metric":"tourCoverage","current":8,"target":15 },
+      { "metric":"imagesPerListing","current":12.4,"target":15 }
+    ],
+    "qualityMetrics": { "imageCompressionScore": 82, "lazyLoadingScore": 75 },
+    "priorityActions": [
+      { "severity":"Critical","title":"Increase 3D Tour Coverage","estLqiPoints":12,"effort":"Medium","listingsAffected":847 },
+      { "severity":"High","title":"Optimize Image Compression","estLqiPoints":6,"effort":"Medium" }
+    ],
+    "roadmap90d": [
+      { "month":"1", "bullets":["Compression optimization","Lazy loading enhancement"] },
+      { "month":"2", "bullets":["3D tours for premium listings","Video pipeline setup"] },
+      { "month":"3", "bullets":["Coverage rollout","Advanced formats","QA processes"] }
+    ]
+  },
+  "geography": {
+    "activeMarkets": 15, "coverageScorePct": 87.2, "avgDensityPerKm2": 2340,
+    "marketBreakdown": [
+      { "name":"Dubai Markets","areas":8,"pct":53 },
+      { "name":"Abu Dhabi Markets","areas":4,"pct":27 },
+      { "name":"Other Emirates","areas":3,"pct":20 }
+    ],
+    "locationQuality": {
+      "coordAccuracyPct": 92.8, "approxPct": 5.2, "missingCoordPct": 2.0,
+      "addressCompletenessPct": 96.4, "missingUnitPct": 3.1, "invalidPct": 0.5
+    },
+    "areaPerformance": {
+      "best": [
+        { "area":"Dubai Marina","listings":1240,"lqiScore":94 },
+        { "area":"Downtown Dubai","listings":856,"lqiScore":91 }
+      ],
+      "needImprovement": [
+        { "area":"Al Quoz","listings":298,"lqiScore":58 },
+        { "area":"Deira","listings":524,"lqiScore":62 }
+      ]
+    }
+  },
+  "listingsRequiringAttention": {
+    "total": 214,
+    "sample": [
+      { "id":"LST-10021","url":"https://.../listing/10021","score":64,"issues":["Stale >30d","Low image count"] }
+    ]
+  }
+}
+
+10) What engineering builds next
+
+Update shared/schema.ts LQI type as above (no SQL migration).
+
+Implement the new /components/lqi cards; plug them into your tabs: Overview, Images, Copy, Freshness, Duplicates, Media Enhancement, Geography.
+
+Wire Create Action buttons to action_items with suggested impactPoints.
+
+Add Evidence chips (optional) and a period/source footer on each card.
+
+Gate exports and target planner under users.plan !== "free".
+
+this gives you a consistent data contract + UI spec that exactly matches the LQI mocks, adds real insight (cohorts, targets, roadmap), and plugs straight into your current database and action workflow.

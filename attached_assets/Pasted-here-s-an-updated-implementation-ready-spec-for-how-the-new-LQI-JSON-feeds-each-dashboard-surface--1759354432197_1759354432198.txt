@@ -1,0 +1,201 @@
+here’s an updated, implementation-ready spec for how the new LQI JSON feeds each dashboard surface, plus an updated field→UI mapping that reflects the latest structure (percentages in 0–1, components computed from samples, explicit sample_size, confidence, weights/flags, null handling for media/dup).
+
+1) Executive Scorecard (Overview)
+Data from JSON (new fields reflected)
+
+portal, country, as_of → header (logo/name from portals, “Last refreshed {as_of}”).
+
+lqi_overall → LQI gauge (0–100).
+
+confidence → badge (Low/Medium/High).
+
+percentile → cohort badge (“NNth %tile vs {country}”). (Computed server-side from cohort; not in LQI JSON.)
+
+top_issues (plan-gated: Free shows 1) → Insights / What to fix.
+
+Feed
+
+API: GET /api/dashboard/overview?portalId=:id merges latest snapshots.LQI with other indices and adds cohort percentile.
+
+2) Index Detail Page (LQI tab)
+Data from JSON (new fields reflected)
+
+lqi_overall, percentile, trend → header value + trend sparkline. (Add trend server-side by diffing the last two snapshots.)
+
+samples.* → raw stats / tooltips / coverage chart (all % as 0–1).
+
+components.* → driver bars (0–100; computed from samples).
+
+If a component is null (e.g., media_richness, dup_intra), show a “Data unavailable” label rather than a bar; add a coverage note.
+
+confidence → badge (Low/Medium/High).
+
+top_issues → Actionable issues list (3 items for paid; 1 for Free).
+
+meta.weights_used / meta.weight_sum_used → Methodology modal (show applied weights & denominator).
+
+meta.missing_fields → Data coverage footnote (“Missing: floorplan/vt360/video/dup_intra”).
+
+meta.flags → alerts (e.g., “⚠ Excessive watermark prevalence”).
+
+Feed
+
+API: GET /api/portals/:id/snapshots?index=LQI returns the latest LQI JSON; server enriches with percentile, trend.
+
+3) Action Items Panel
+Data from JSON
+
+top_issues[n] → Action cards:
+
+Title = issue
+
+Evidence = evidence
+
+Recommendation = recommended_action
+
+Uplift = estimated_uplift_points (rounded 1 decimal)
+
+Tooltip = assumptions
+
+Plan gates: Overview (Free = 1 visible, rest blurred). LQI tab (Pro Country+ shows all 3).
+
+Feed
+
+Optional normalization into actionItems for cross-index rollups.
+
+4) Compare Studio
+Data from JSON
+
+lqi_overall → comparison column.
+
+components.* (optional) → per-portal driver drill-down (paid).
+
+top_issues (optional) → “drag factors” preview.
+
+Feed
+
+API: GET /api/compare?portalIds=&cohort=&period= aggregates latest snapshots.LQI across portals. Enforce plan caps.
+
+5) Portfolio Management
+Data from JSON
+
+Per-portal lqi_overall → portfolio average.
+
+Per-portal confidence → portfolio confidence summary.
+
+Per-portal meta.flags → portfolio health warnings (“2 portals flagged for privacy”).
+
+Feed
+
+API: GET /api/portfolios/:id joins members’ latest LQI JSON, computes aggregates.
+
+6) Investor Risk Assessment (Market / Technical)
+Data from JSON (as inputs to your risk calculator)
+
+Market Risk: samples.freshness_mean, samples.dup_intra_rate_mean, components.privacy, components.watermark, components.image_diversity.
+
+Technical Risk: components.image_quality, components.render_labeling, components.copy_quality, and (if available) components.media_richness.
+
+These feed the riskAssessment fields you defined (e.g., marketRisk.lqiComponentRisk, technicalRisk.pfosRisk analogs).
+
+7) Global News / Community Integration
+
+Not direct, but meta.flags drives News/Alert emphasis:
+
+If includes "privacy_exposure_high" or "excessive_watermark_prevalence", highlight related stories/tags.
+
+Cross-link: If a news cluster involves consumer trust, tie to LQI privacy driver.
+
+8) Evidence Drawer
+Data from JSON
+
+meta.missing_fields, meta.notes → coverage/context (why some components are null).
+
+Evidence items (screens, lighthouse, CV samples) come from /api/evidences but the LQI JSON tells which areas are missing/gated.
+
+Flow Summary (unchanged, clarified for new JSON)
+
+Per-listing pipeline → LQI JSON rollup (compute samples, derive components from samples, compute lqi_overall, set confidence, top_issues, meta).
+
+Store under snapshots.LQI for the portal+as_of.
+
+APIs:
+
+/api/dashboard/overview → merges latest indices, adds cohort percentile.
+
+/api/portals/:id/snapshots?index=LQI → LQI tab.
+
+/api/compare → multi-portal LQI compare.
+
+/api/portfolios/:id → portfolio rollup.
+
+/api/risk/:portalId → investor risk card.
+
+UI binds to the fields below.
+
+📊 Updated LQI JSON → Dashboard Mapping (with null handling)
+ROOT
+ ├─ portal                       → Header: name/logo (via portals lookup)
+ ├─ country                      → Cohort label (“%tile vs {country}”)
+ ├─ as_of                        → Header: “Last refreshed {date}”
+ ├─ sample_size                  → Tooltip: “Based on {n} listings”
+ ├─ lqi_overall                  → Gauge (Scorecard & LQI tab)
+ ├─ confidence                   → Badge (Low/Medium/High)
+ ├─ percentile (server-added)    → Cohort badge (Scorecard & LQI tab)
+ ├─ trend (server-added)         → Header sparkline (LQI tab)
+ └─ meta.flags[]                 → Alert banners (e.g., High watermark / Privacy exposure)
+
+samples (all percent 0–1)
+ ├─ total_listings               → Info: “Listings analyzed”
+ ├─ photo_count_median           → Stats tile / tooltip
+ ├─ image_quality_mean           → Stats tile / tooltip
+ ├─ brightness_mean              → Evidence Drawer detail (optional)
+ ├─ pct_listings_watermarked     → Tooltip: watermark prevalence
+ ├─ pct_listings_with_privacy_exposure
+ │                                → Tooltip: privacy exposure prevalence
+ ├─ pct_listings_with_render     → Tooltip: CGI/renders prevalence
+ ├─ core_room_coverage_share_*   → Coverage chart (4/4 and ≥3/4)
+ ├─ pct_with_exterior            → Tooltip
+ ├─ pct_with_floorplan/vt360/video
+ │                                → Tooltip (and “Data missing” if null for all)
+ ├─ freshness_mean               → Tooltip (and drives freshness component)
+ ├─ desc_word_count_median       → Tooltip (description length)
+ ├─ grammar_errors_mean          → Tooltip (unit: errors per 1,000 words)
+ └─ dup_intra_rate_mean          → Tooltip (if null → “Data unavailable”)
+
+components (0–100; computed from samples)
+ ├─ image_quality                → Driver bar
+ ├─ image_diversity              → Driver bar
+ ├─ watermark                    → Driver bar
+ ├─ privacy                      → Driver bar
+ ├─ render_labeling              → Driver bar
+ ├─ exterior_mix                 → Driver bar
+ ├─ freshness                    → Driver bar
+ ├─ copy_quality                 → Driver bar
+ ├─ media_richness               → Driver bar OR “Data unavailable” if null
+ └─ dup_intra                    → Driver bar OR “Data unavailable” if null
+
+top_issues[3]
+ ├─ issue                        → Action Card title
+ ├─ evidence                     → Action Card evidence line
+ ├─ recommended_action           → Action Card recommendation
+ ├─ estimated_uplift_points      → “+X.X pts potential uplift”
+ └─ assumptions                  → Tooltip (weight used & component delta)
+
+meta
+ ├─ weights_used                 → Methodology modal (weights applied)
+ ├─ weight_sum_used              → Denominator (after excluding null components)
+ ├─ missing_fields[]             → Evidence Drawer: “Missing fields: …”
+ ├─ notes                        → Evidence Drawer: method notes (e.g., inferred country)
+ ├─ flags[]                      → Alerts
+ └─ confidence_factors?          → Tooltip detail (if present: sample_size, missing_ratio, recency_days)
+
+🔧 Engineering notes (practical)
+
+Null handling: If media_richness or dup_intra is null, exclude from weight sum and render “Data unavailable” chip next to the bar list.
+
+Percentile & Trend: Keep them server-computed (cohort slice + time series), then attach to the LQI JSON response for the LQI tab/Scorecard.
+
+Action card counts: enforce plan gates at API: Overview returns 1; LQI tab returns all 3 for Pro Country+.
+
+Flags → Alerts: map flags to icon+color per severity (e.g., watermark/privacy/render = warning).

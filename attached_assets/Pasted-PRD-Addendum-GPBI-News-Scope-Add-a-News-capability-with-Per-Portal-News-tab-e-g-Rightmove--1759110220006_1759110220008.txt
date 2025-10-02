@@ -1,0 +1,178 @@
+PRD Addendum — GPBI News
+Scope
+
+Add a News capability with:
+
+Per-Portal News tab (e.g., Rightmove → News): items tagged to that portal worldwide.
+
+Global News Overview (Dashboard → News): all real-estate-portal news with filters by region, country, portal.
+
+User Stories
+
+As an operator, I want a News tab on each portal so I can see product launches, outages, or policy changes tied to that portal.
+
+As an investor, I want a global feed I can filter by region/country/portal to spot trends and risks.
+
+As a PM, I want topic chips (Product, SEO, Trust & Safety, Legal, Monetization, HR, Outage, M&A) and source badges (Official, Tier-1, Trade) to triage quickly.
+
+As a user, I want items that reference my tracked portals to be highlighted in the global feed.
+
+Acceptance Criteria
+
+Per-Portal News tab
+
+List of news cards with: title, source, published time, region/country, topic chips, short summary (≤ 280 chars), optional pull-quote (≤ 25 words).
+
+Pagination & infinite scroll; open in new tab.
+
+Empty-state when no items in selected date range.
+
+Global News Overview
+
+Filters: Region (multi), Country (multi), Portal (multi), Topic (multi), Date range.
+
+“Affects your portfolio” pill for items mentioning a tracked portal.
+
+Sort: Top (rank), Newest.
+
+Data quality
+
+Each item must have: title, source_name, source_url, published_at (ISO), ≥1 of regions|countries|portals.
+
+Deduped clusters (show canonical; cluster count visible).
+
+Perf
+
+First page < 300ms API (P95) with warm cache; UI render < 2.5s TTI.
+
+Auditability
+
+Every item exposes a news_id and raw source_url in card menu (“Copy link”).
+
+Data Model (Drizzle / Postgres)
+// news_items
+export const newsItems = pgTable('news_items', {
+  id: varchar('id', {length: 40}).primaryKey(),            // e.g., 'news_2025-09-28_abcd1234'
+  title: varchar('title', {length: 512}).notNull(),
+  summary: varchar('summary', {length: 1000}).notNull(),
+  sourceName: varchar('source_name', {length: 128}).notNull(),
+  sourceUrl: varchar('source_url', {length: 1024}).notNull(),
+  isPaywalled: boolean('is_paywalled').default(false),
+  publishedAt: timestamp('published_at', { withTimezone: true }).notNull(),
+  firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull(),
+  lang: varchar('lang', {length: 8}).notNull().default('en'),
+  originalLang: varchar('original_lang', {length: 8}).default('en'),
+  topics: jsonb('topics').$type<string[]>(),               // ["product","seo","legal",...]
+  entities: jsonb('entities').$type<string[]>(),
+  portals: jsonb('portals').$type<Array<{id:string; match_reason:string; confidence:number; }>>(),
+  regions: jsonb('regions').$type<string[]>(),             // ["GB","US","GLOBAL"]
+  countries: jsonb('countries').$type<string[]>(),         // ["GB","AE","CA"]
+  rankScore: numeric('rank_score').default('0'),           // 0..1
+  clusterId: varchar('cluster_id', {length: 24}),
+  clusterSize: integer('cluster_size').default(1),
+  flags: jsonb('flags').$type<{breaking?:boolean; affects_user_portal?:boolean}>(),
+});
+
+// indexes
+createIndex('news_items_published_idx').on(newsItems.publishedAt.desc());
+createIndex('news_items_rank_idx').on(newsItems.rankScore.desc());
+createIndex('news_items_portals_gin').on(newsItems.portals).using('gin');
+createIndex('news_items_regions_gin').on(newsItems.regions).using('gin');
+createIndex('news_items_countries_gin').on(newsItems.countries).using('gin');
+createIndex('news_items_topics_gin').on(newsItems.topics).using('gin');
+
+API Design (Express)
+// GET per-portal news
+// /api/news?portal_id=rightmove&topics=seo,legal&region=GB&country=GB&sort=top|new&cursor=...&limit=30&since=2025-09-01
+GET /api/news
+
+// GET global news (overview)
+GET /api/news/global?regions=EMEA,APAC&countries=GB,AE&portals=rightmove,zoopla&topics=product,legal&sort=new&limit=50
+
+// GET single item + alternates
+GET /api/news/:id
+
+
+Request/Response (example)
+
+// request: /api/news?portal_id=rightmove&sort=top&limit=20
+{
+  "items": [{
+    "id":"news_2025-09-28_abcd1234",
+    "title":"CMA opens inquiry into X",
+    "summary":"Regulator opens inquiry that may affect listing disclosures...",
+    "source":{"name":"CMA","url":"https://...","is_paywalled":false},
+    "published_at":"2025-09-28T11:10:00Z",
+    "regions":["GB"],
+    "countries":["GB"],
+    "portals":[{"id":"rightmove","match_reason":"exact_name","confidence":0.96}],
+    "topics":["legal","t&s"],
+    "flags":{"breaking":true,"affects_user_portal":true},
+    "rank":0.87,
+    "cluster":{"id":"nx_9c1a2b","size":3}
+  }],
+  "next_cursor":"..."
+}
+
+Ingestion & Ranking (Backend worker)
+
+Fetchers: RSS/sitemaps from official portal blogs/press, regulators (CMA/FTC/EC), Tier-1/trade; cron every 30–60 min.
+
+Normalization: canonicalize URL; extract published_at; detect lang; generate summary (lead+first sentence).
+
+Entity/Portal linking: exact brand/domain match + alias dictionary (per portal). Attach {id, match_reason, confidence}.
+
+Geo tagging: from source TLD, article text, and portal market.
+
+Topics: rule+keyword seeds to labels (product, seo, t&s, legal, monetization, hr, outage, m&a).
+
+Dedup/Cluster: canonical URL + MinHash on title/lede. Keep the highest authority as canonical; store clusterId/clusterSize.
+
+Ranking:
+
+rank = 0.35*freshness_decay(hours) + 0.25*authority + 0.20*portal_specificity + 0.10*geo_relevance + 0.10*category_weight
+
+
+freshness_decay = exp(-hours/48)
+
+category_weight: legal/m&a/outage=1.0; t&s/product=0.8; seo=0.7; hr/blog=0.6
+
+Frontend (React/TS + TanStack + shadcn/ui)
+
+Routes
+
+/portal/:id/news
+
+/dashboard/news (Global overview)
+
+State / Queries
+
+useQuery({ queryKey: ['/api/news', { portal_id, filters }], staleTime: 2 * 60 * 1000 });
+useInfiniteQuery({ queryKey: ['/api/news/global', { filters }], getNextPageParam: (p) => p.next_cursor });
+
+
+Components
+
+NewsCard: title → external link, source badge, time-ago, topic chips, region pill, “Affects you” pill, optional quote.
+
+FiltersBar: MultiSelects for Region, Country, Portal, Topic; DateRangePicker; Sort toggle.
+
+EmptyState: “No news in this range — try widening filters.”
+
+NewsClusterBadge: shows “+N” if duplicates exist; click → modal with alternates.
+
+shadcn/ui
+
+Use Badge for topics/flags, Card per item, Command for searchable portal filter, Tabs for Top/Newest.
+
+Design Notes
+
+Respect dark mode tokens already defined.
+
+Skeletons for initial load; infinite scroll with intersection observer.
+
+Permissions & Personalization
+
+If the user has tracked portals/portfolios, backend marks flags.affects_user_portal=true at query time.
+
+Feature flag: features.news=true per plan; public leaderboard shows a trimmed global feed (Top 10, last 7 days).

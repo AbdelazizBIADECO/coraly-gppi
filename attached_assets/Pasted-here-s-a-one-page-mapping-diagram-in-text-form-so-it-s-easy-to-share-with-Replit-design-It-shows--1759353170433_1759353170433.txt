@@ -1,0 +1,84 @@
+here’s a one-page mapping diagram in text form (so it’s easy to share with Replit/design). It shows which JSON fields feed which dashboard UI elements.
+
+📊 LQI JSON → Dashboard Mapping
+JSON FIELD                     →  UI ELEMENT
+
+ROOT
+ ├─ portal                     →  Header: Portal name / logo (matched via portals table)
+ ├─ country                    →  Header: “%tile vs {country}”
+ ├─ as_of                      →  Header: “Last refreshed {date}”
+ ├─ sample_size                →  Tooltip: “Based on {n} listings”
+ ├─ lqi_overall                →  Gauge score (0–100) in Scorecard & LQI tab
+ ├─ confidence                 →  Badge (Low / Medium / High) next to gauge
+ └─ meta.flags[]               →  Alert banners in LQI tab (⚠ High watermark, etc)
+
+samples
+ ├─ total_listings             →  Info panel: “Listings analyzed”
+ ├─ photo_count_median         →  Stats tile / tooltip
+ ├─ image_quality_mean         →  Stats tile / tooltip
+ ├─ brightness_mean            →  Hidden, only in Evidence Drawer (optional)
+ ├─ pct_listings_watermarked   →  Tooltip: Watermark prevalence
+ ├─ pct_listings_with_privacy_exposure
+ │                             →  Tooltip: Privacy exposure prevalence
+ ├─ pct_listings_with_render   →  Tooltip: Render/CGI prevalence
+ ├─ core_room_coverage_share_* →  Coverage chart in LQI tab
+ ├─ pct_with_exterior          →  Tooltip: Exterior photo prevalence
+ ├─ pct_with_floorplan/vt360/video
+ │                             →  Tooltip: Media add-on coverage
+ ├─ freshness_mean             →  Tooltip + supports freshness component
+ ├─ desc_word_count_median     →  Tooltip: description length
+ ├─ grammar_errors_mean        →  Tooltip: copy quality
+ └─ dup_intra_rate_mean        →  Tooltip: duplication rate
+
+components (all 0–100 drivers)
+ ├─ image_quality              →  Driver bar (Image Quality)
+ ├─ image_diversity            →  Driver bar (Coverage Diversity)
+ ├─ watermark                  →  Driver bar (Watermark Quality)
+ ├─ privacy                    →  Driver bar (Privacy Protection)
+ ├─ render_labeling            →  Driver bar (Render Labeling)
+ ├─ exterior_mix               →  Driver bar (Exterior Mix)
+ ├─ freshness                  →  Driver bar (Freshness)
+ ├─ copy_quality               →  Driver bar (Copy Quality)
+ ├─ media_richness             →  Driver bar (Media Richness)
+ └─ dup_intra                  →  Driver bar (De-duplication)
+
+top_issues (array of 3)
+ ├─ issue                      →  Action Card: Title
+ ├─ evidence                   →  Action Card: Evidence snippet
+ ├─ recommended_action         →  Action Card: Recommendation text
+ ├─ estimated_uplift_points    →  Action Card: “+X pts potential uplift”
+ └─ assumptions                →  Tooltip: “Assumption used”
+
+meta
+ ├─ weights_used               →  Methodology modal (show weights)
+ ├─ weight_sum_used            →  Methodology modal (denominator)
+ ├─ missing_fields             →  Evidence Drawer footnote: “Missing fields: …”
+ ├─ notes                      →  Evidence Drawer: methodology note
+ └─ flags                      →  Banner alerts (e.g., “Privacy exposure high”)
+
+🖼️ Visual Flow (high-level)
+ Executive Scorecard (Overview)
+   Gauge (lqi_overall, confidence)
+   Cohort badge (percentile, country)
+   Top Issues (top_issues[0] for Free; 3 for Pro)
+   Last refreshed (as_of)
+   Alerts (meta.flags)
+
+ LQI Detail Page
+   Driver bars (components.*)
+   Raw stats table (samples.*)
+   Coverage chart (samples.core_room_coverage*)
+   Insights list (top_issues[0..2])
+   Evidence Drawer (meta.* + evidences API)
+   Flags banners (meta.flags)
+
+ Action Items Panel
+   Cards (top_issues → issue, evidence, action, uplift)
+
+ Portfolio / Compare
+   Aggregate lqi_overall from snapshots
+   Components if drill-down enabled
+
+ Risk Assessment
+   Market/Technical risk incorporate
+     watermark, privacy, freshness, duplication

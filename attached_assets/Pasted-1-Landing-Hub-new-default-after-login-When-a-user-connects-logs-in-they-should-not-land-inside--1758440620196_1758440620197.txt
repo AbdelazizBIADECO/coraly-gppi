@@ -1,0 +1,122 @@
+1. Landing Hub (new default after login)
+
+When a user connects/logs in, they should not land inside one portal immediately. They need context + choice:
+
+Sections
+
+My Portal card (if they connected their own marketplace/tool)
+
+Logo, name, last snapshot date.
+
+GPPI Index (composite of LQI, MEI, SEOI, PFOS).
+
+%tile vs market, 30/90-day trend sparkline.
+
+Quick links: “View details” → full portal deep dive.
+
+Recent Analyses
+
+Grid of portal cards (last 5–10 snapshots).
+
+Each card: logo, GPPI score, trend vs last scan.
+
+Evidence density dot (how many linked claims).
+
+Alerts / Deltas
+
+“Your MEI dropped −0.7 (Agents)”
+
+“Bayut improved LQI freshness +3 pts”
+
+1-click “Create action item”.
+
+Quick Compare
+
+Pick 2–4 portals from your portfolio → headline GPPI + subindices table.
+
+Benchmarks overview
+
+Category median GPPI + quartile bands.
+
+My Portal vs category.
+
+Sparkline of GPPI index over time.
+
+2. Portal Detail (click through)
+
+Once you click a portal card, you land in detail view (what you have now, but reordered):
+
+Tabs
+
+Overview
+
+GPPI donut, percentile, trend.
+
+Subindex bars: LQI / MEI / SEOI / PFOS.
+
+Evidence strip with key claims (funding, coverage, stack).
+
+Uncertainty banner if uncertainty[] populated.
+
+Benchmarks
+
+Rank vs peers (ladder chart).
+
+Delta to median (cards).
+
+Quartiles shading.
+
+LQI (Listing Quality Index)
+
+Image quality, freshness, duplication, etc. (you already have detailed screens).
+
+MEI (Market Experience Index)
+
+Consumers, Agents, Employees sentiment cards.
+
+Evidence chips → app stores, Glassdoor, ops metrics.
+
+SEOI (SEO Index)
+
+Core Web Vitals, backlinks, indexability.
+
+Evidence chips (CrUX, Ahrefs, etc).
+
+PFOS (Product & UX signals)
+
+Navigation, CTAs, accessibility, monetization signals.
+
+Evidence (Level 3)
+
+Table of all evidence objects from schema (source, claim, snippet, confidence).
+
+Action Items
+
+Linked to action_items table.
+
+Create/edit actions with priority, effort, impact.
+
+3. Global Navigation & Interactions
+
+Sidebar: Hub • Explorer (all portals) • Portfolios • Alerts • Compare • Settings.
+
+Persona switcher (Investor / Product / Ops / Compliance) filters visible cards.
+
+Saved views (premium): persist filters, columns, weights.
+
+Evidence drawer universal: click chip → right panel with source/snippet/confidence.
+
+Uncertainty queue visible in header if [VERIFY] items exist.
+
+4. GPPI Index & Trends
+
+Computation:
+
+GPPI = 0.30*LQI + 0.30*MEI + 0.25*SEOI + 0.15*PFOS
+
+
+Store weights in snapshot.
+
+Trends: show 30/90-day sparkline.
+
+Benchmarks: compute percentile by vertical & region.

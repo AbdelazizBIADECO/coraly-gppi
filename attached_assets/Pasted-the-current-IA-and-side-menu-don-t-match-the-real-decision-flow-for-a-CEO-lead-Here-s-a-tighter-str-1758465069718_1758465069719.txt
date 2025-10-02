@@ -1,0 +1,201 @@
+the current IA and side menu don’t match the real decision flow for a CEO/lead. Here’s a tighter structure and concrete UI upgrades, grounded in dashboard + navigation best-practices and comparison-table research.
+
+What’s off today (quick audit)
+
+Entry point is too deep. Landing inside a portal hides portfolio context and trend (“where are we overall?”). Executive dashboards should start with at-a-glance KPIs and drill down later. 
+Nielsen Norman Group
++1
+
+Global nav mixes contexts. Index pages (LQI/MEI/SEOI/PFOS) appear as peers to portfolio/compare, which blurs the IA backbone vs. navigation layers. NN/g recommends clear IA with vertical nav grouping by tasks, not data sources. 
+Nielsen Norman Group
++2
+Nielsen Norman Group
++2
+
+Compare page = list, not analysis. Effective comparisons highlight differences, use consistent layout (options as columns, attributes as rows), show deltas, and support scanning. 
+Nielsen Norman Group
++2
+Smashing Magazine
++2
+
+New information architecture (flows that match how leaders think)
+Top-level (persistent sidebar)
+
+Hub (default after login): My Portal, Portfolios snapshot, Global GPPI trend, Alerts.
+
+Explorer: all portals you track (search/sort/filter).
+
+Portfolios: saved sets (e.g., “MENA Real Estate”, “LATAM Horizontals”).
+
+Compare Studio: multi-portal comparisons you build/save/export.
+
+Benchmarks: market medians/percentiles by vertical + region.
+
+Alerts & Evidence: cross-workspace queue (unified triage).
+
+Settings
+
+Keep LQI/MEI/SEOI/PFOS out of the global root nav. They appear inside a Portal Detail only (contextual nav). This reduces menu bloat and aligns IA vs. navigation. 
+Nielsen Norman Group
++2
+Material Design
++2
+
+Portal Detail (when a card is opened)
+
+Tabs: Overview → LQI → MEI → SEOI → PFOS → Benchmarks (this portal) → Evidence → Action Items.
+
+Hub (new landing) — what shows, why, and how
+
+Hero row
+
+My Portal card (if connected): GPPI, last scan, percentile, 30/90-day sparkline, CTA “View details”.
+
+Portfolio summary: #portals, #snapshots, coverage regions.
+
+Global GPPI trend (portfolio-weighted sparkline with Δ vs. market median).
+
+Use preattentive cues (color + tiny trend markers) for at-a-glance reading. 
+Nielsen Norman Group
+
+Rows
+
+Recent Analyses (cards): logo, GPPI, delta vs last scan, evidence count.
+
+Alerts & Deltas: grouped by severity with 1-click “Open playbook”.
+
+Quick Compare: select 2–4 portals → quick table (GPPI + subindices + key KPI).
+
+Top Movements: biggest week-over-week winners/decliners.
+
+Evidence drawer stays, but closed by default; opens when a chip is clicked (reduces noise per menu-design guidelines). 
+Nielsen Norman Group
+
+Portal Detail — Overview (clean, decision-first)
+
+Composite GPPI (weights visible) + percentile + trend.
+
+Subindices: LQI, MEI, SEOI, PFOS mini-cards with traffic-light deltas.
+
+Benchmark strip: “vs. market median” for each subindex.
+
+Uncertainty bar: any disputed / low-confidence evidence flagged (CTA → Evidence tab).
+
+Quick actions: “Create compare”, “Export”, “Open playbook”.
+
+(Your existing LQI/MEI deep screens plug in unchanged—only their entry point/context shifts.)
+
+Compare Studio v2 (turn it from list → insight)
+
+Structure: Tabs: Scorecards | Radar | Matrix | Trends
+
+Scorecards (table)
+
+Columns = portals; rows = metrics (GPPI, LQI, MEI, SEOI, PFOS, CWV, etc.)
+
+Show delta vs. best and vs. median; color-code deltas; let users sort by delta.
+
+Keep standard comparison layout for scannability. 
+Nielsen Norman Group
+
+Radar
+
+3–5 axes (GPPI + subindices). Limit plots (≤4 portals) to prevent overplotting (NN/g cautions against clutter). 
+Nielsen Norman Group
+
+Matrix
+
+Feature/coverage parity (e.g., 3D tours, reviews, financing, identity). Tick/blank + density where applicable; highlight mismatches.
+
+Trends
+
+Small multiples: GPPI & subindices over time per portal; normalize y-scales or show percentiles (fair comparisons across markets).
+
+Controls
+
+Time window (Last 30/90/180 days).
+
+Segment filters (region/vertical).
+
+Weighting presets (Investor / Product / Ops) that recompute a weighted comparison score.
+
+Save Comparison & Export (CSV/PDF).
+These are common KPI-dashboard patterns (overview → drilldown, filters, time, export). 
+Qlik
++2
+SimpleKPI.com
++2
+
+Benchmarks (portfolio & market)
+
+Quartile bands by vertical + region; your portal as a marker.
+
+Gaps to median (numeric + %).
+
+Peer ladder (ranked list).
+
+Toggle percentiles vs. raw to reduce misreads between different scales. (Material navigation guidance: surface key destinations; this merits its own top-level page.) 
+Material Design
+
+Side-menu rewrite (labels match tasks)
+
+WORKSPACE
+
+Hub (default)
+
+Explorer
+
+Portfolios
+
+Compare Studio
+
+Benchmarks
+
+INSIGHTS (when inside a portal)
+
+Overview
+
+LQI
+
+MEI
+
+SEOI
+
+PFOS
+
+Evidence
+
+Action Items
+
+ADMIN
+
+Alerts
+
+Settings
+
+(Vertical nav with grouped labels supports scanning and growth; recommended for complex apps.) 
+Nielsen Norman Group
+
+Micro-interactions & patterns to add
+
+Omni-search (⌘K): jump to portal, evidence id, action item.
+
+Saved Views (premium): remember filters, weights.
+
+Diff view on Compare: click a row → show only differing cells (pattern suggested by comparison-table research). 
+Smashing Magazine
+
+I-A-B on Hub cards (Insight → Action → Business impact): tiny narrative under each alert (why it matters, one recommended action, expected impact). 
+Occam's Razor by Avinash Kaushik
+
+Why this will feel “right”
+
+Start broad, then drill (Hub → Portal → Index). Aligns with executive mental model and dashboard theory (overview KPIs first, drill as needed). 
+Nielsen Norman Group
+
+Clear IA boundaries reduce cognitive load; vertical menu grouped by tasks is easier to scale. 
+Nielsen Norman Group
++1
+
+Comparison becomes analytical, not decorative, following proven table patterns (scannability, deltas, sorting). 
+Nielsen Norman Group

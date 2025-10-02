@@ -1,0 +1,250 @@
+Investor Risk Assessment — Calculation Spec (v1)
+Inputs (all already exist in v2.1 PRD)
+
+Scores & artifacts
+
+LQI.score, LQI.subs: freshness, duplication, media_quality, completeness
+
+MEI.score, MEI.perceived_narrative_tags (pricing_fairness, service, app_perf, scams…)
+
+DSHI.score, DSHI.subs: cwv_pass_rate_field, lighthouse_perf, crawlability, structured_data
+
+PFOS.score, PFOS.subs: core_features, advanced_features, innovation_features
+
+Compare Studio deltas (vs cohort median or selected peers): delta.GPPI, delta.LQI, delta.DSHI, delta.MEI, delta.PFOS
+
+Global News clusters: topics regulation, legal, data_privacy, security, outage, breach
+
+Community Voices (forums): drivers scam_reports, duplicate_ads, outdated_listings, ad_intrusiveness, pricing_fairness, lead_quality
+
+Cohort percentile & rank: percentile.overall, rank.in_cohort, cohort_size
+
+Window & cadence
+
+Default lookback for risk signals: 180 days (6m); keep 12m for regulatory items as secondary factor.
+
+Normalization helpers
+// Bounds clamp
+function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+
+// Map 0–100 “health” to 0–10 “risk” (inverse)
+function healthToRisk10(score0to100) {
+  const risk = (100 - clamp(score0to100,0,100)) / 10.0;  // 0→low risk, 10→high risk
+  return risk;
+}
+
+// Map a proportion (0–1) to risk 0–10
+function propToRisk10(p) { return clamp(p,0,1) * 10; }
+
+// Bucket to label
+function riskLabel(r10) {
+  if (r10 < 4) return "Low";
+  if (r10 < 7) return "Medium";
+  return "High";
+}
+
+1) Regulatory Risk (0–10)
+
+Intuition: more regulatory/legal stories (recent, multi-source), plus fraud/scam drivers in community → higher risk.
+
+Signals & weights
+
+NewsRegScore (60%): density & severity of regulatory/legal items
+
+CommunityScamScore (40%): scam/fraud signals in forums
+
+// NEWS: count weighted by recency & multi-source
+const items = news.where(topic in ["regulation","legal","antitrust","privacy","data_breach"])
+                  .since(180d);
+const wItems = items.map(it => it.weight = 1.0
+                               + 0.5*(it.sources_count>=2 ? 1:0)     // multi-source boost
+                               + recencyBoost(it.published_at));     // e.g., 0→+0.5 linearly over 180d
+const sumW = sum(wItems.weight);
+const normNews = clamp(sumW / NEWS_DENOM, 0, 1); // choose NEWS_DENOM ~ 6.0 for typical cohorts
+const NewsRegScore = propToRisk10(normNews);     // 0–10
+
+// COMMUNITY: scam/fraud prevalence
+const scamMentions = forums.countDrivers(["scam_reports","fraud","impersonation"]).since(180d);
+const totalMentions = forums.countAll().since(180d);
+const scamRate = totalMentions>0 ? scamMentions/totalMentions : 0;
+const CommunityScamScore = propToRisk10(scamRate);
+
+// Combine
+const RegulatoryRisk = clamp(0.6*NewsRegScore + 0.4*CommunityScamScore, 0, 10);
+
+
+Missing data safeguards
+
+If items.length==0 use 12m lookback; if still 0 → set NewsRegScore=0.
+
+If totalMentions==0 → CommunityScamScore=0.
+
+2) Technical Risk (0–10)
+
+Intuition: poor SEO tech health & CWV failure → higher technical risk; thin product capability (PFOS) raises risk of platform fragility.
+
+Signals & weights
+
+DSHI-derived (70%): inverse of DSHI + CWV fail component
+
+PFOS-derived (30%): inverse of feature readiness/innovation
+
+// DSHI inverse
+const DshiRisk = healthToRisk10(DSHI.score);
+
+// CWV fail component (field pass rate 0–1)
+const cwvPass = clamp(DSHI.subs.cwv_pass_rate_field, 0, 1);
+const CwvRisk = propToRisk10(1 - cwvPass); // more fails → higher risk
+
+// Combine DSHI side (70%)
+const TechBase = clamp(0.7*(0.7*DshiRisk + 0.3*CwvRisk), 0, 7);
+
+// PFOS inverse (30%)
+const PfosRisk = healthToRisk10(PFOS.score) * 0.3;
+
+// Technical risk
+const TechnicalRisk = clamp(TechBase + PfosRisk, 0, 10);
+
+3) Market Risk (0–10)
+
+Intuition: weak listing quality (stale/dup) + negative user sentiment on core experience → higher market execution risk.
+
+Signals & weights
+
+LQI-derived (60%): freshness & duplication penalties dominate
+
+MEI-derived (40%): negative consumer themes (pricing fairness, app perf, intrusive ads)
+
+// LQI components (0–100) → risk
+const fresh = clamp(LQI.subs.freshness, 0, 100);
+const dup   = clamp(LQI.subs.duplication, 0, 100);   // higher is better if it's "dedup effectiveness"; if it's "duplication rate", invert accordingly.
+const comp  = clamp(LQI.subs.completeness, 0, 100);
+
+// Risk from freshness & duplication weigh more
+const LqiComponentRisk = clamp(
+  0.5*healthToRisk10(fresh) +
+  0.3*healthToRisk10(dup) +
+  0.2*healthToRisk10(comp),
+0,10);
+
+// MEI negative driver rate
+const negDrivers = mei.countDrivers(["pricing_fairness_negative","app_performance_negative","ad_intrusiveness","outdated_listings","duplicate_ads"]).since(180d);
+const allDrivers = mei.countAllDrivers().since(180d);
+const negRate = allDrivers>0 ? negDrivers/allDrivers : 0;
+const MeiNegRisk = propToRisk10(negRate);
+
+// Combine
+const MarketRisk = clamp(0.6*LqiComponentRisk + 0.4*MeiNegRisk, 0, 10);
+
+
+Note: Ensure the meaning of duplication subscore. If your LQI sub returns “duplication issues” (%), invert appropriately.
+
+4) Competitive Risk (0–10)
+
+Intuition: worse performance relative to peers (negative deltas) and poor cohort rank increase risk.
+
+Signals & weights
+
+Relative performance (70%): GPPI delta vs cohort median or selected peer set
+
+Rank position (30%): percentile/rank within cohort
+
+// Delta vs cohort median (negative = we trail)
+const delta = compare.delta.GPPI_vs_cohort_median; // e.g., -7.5 pts
+// Map delta range [-30, +30] to risk 0–10
+function deltaToRisk(d) {
+  const clamped = clamp(-d, 0, 30);   // trailing → positive risk; leading (d>0) → 0
+  return (clamped / 30) * 10;
+}
+const DeltaRisk = deltaToRisk(delta);
+
+// Rank-based risk: lower percentile → higher risk
+const pct = clamp(percentile.overall, 0, 100);
+const RankRisk = healthToRisk10(pct);  // 100th pctile → 0 risk; 0 pctile → 10
+
+const CompetitiveRisk = clamp(0.7*DeltaRisk + 0.3*RankRisk, 0, 10);
+
+
+Edge cases
+
+If cohort_size < 5 → down-weight RankRisk by 50% (unstable cohort).
+
+5) Overall Risk Score (0–10) & Label
+// Equal weights v1 (simple & explainable). Adjust later if needed.
+const OverallRisk = clamp(
+  0.25*RegulatoryRisk +
+  0.25*TechnicalRisk +
+  0.25*MarketRisk +
+  0.25*CompetitiveRisk,
+0,10);
+
+const OverallRiskLabel = riskLabel(OverallRisk); // Low / Medium / High
+
+6) Confidence Score (0–1) for the card
+
+Intuition: more fresh evidence + bigger cohorts + consistent signals → higher confidence.
+
+// Components in [0–1]
+const newsCoverage   = clamp(news.since(180d).unique_sources / 5, 0, 1);     // cap at 5 unique sources
+const forumCoverage  = clamp(forums.since(180d).threads / 10, 0, 1);         // cap at 10 threads
+const cohortStrength = clamp(cohort_size / 20, 0, 1);                        // cap at 20 portals
+const recency        = clamp(days_since_last_snapshot <= 30 ? 1 : 30/days_since_last_snapshot, 0, 1);
+
+// Weighted mix
+const Confidence = clamp(0.35*newsCoverage + 0.25*forumCoverage + 0.20*cohortStrength + 0.20*recency, 0, 1);
+
+// Badge
+function confidenceLabel(c) {
+  if (c >= 0.7) return "High";
+  if (c >= 0.4) return "Medium";
+  return "Low";
+}
+
+7) Portfolio Value & Valuation Multiple (proxy logic)
+
+These are proxies to avoid inventing finance data. Mark them as “Est.” and document the source.
+
+Portfolio Value (Est.)
+
+If an external “market pricing index” is available (e.g., transaction volumes / price indices):
+PortfolioValue = ListingsCount_active * AvgListingPrice_index * AdoptionFactor
+
+Otherwise, derive relative estimate from cohort:
+PortfolioValue_est = CohortMedianValue * (GPPI_percentile / 100 + 0.5) (bounds 0.5x–1.5x)
+
+Valuation Multiple (Est.)
+
+ValMultiple_est = CohortMedianMultiple * (1 + (GPPI_percentile - 50)/200)
+
+Example: pct=80 → +0.15 → 1.15× the median; pct=20 → −0.15 → 0.85× median.
+
+Display
+
+Show with “Est.” prefix and tooltip: “Proxy calculated from cohort medians and GPPI percentile. External validation recommended.”
+
+8) Gating & UI (quick)
+
+Investor Risk Assessment card
+
+Pro Country+ & Enterprise: full card.
+
+Free/Pro Single: show card header + “Medium Risk” label only, with lock on sub-dials/values.
+
+Click into details (future): show sub-risk explanations with references:
+
+“Regulatory Risk ↑ due to 3 legal items in last 90 days (Arabian Business, Gulf News, WAM) and increased scam reports in forums.”
+
+9) Example end-to-end (numbers)
+
+DSHI: 62 (cwv_pass_rate 0.45) → DshiRisk=3.8, CwvRisk=5.5 → Technical base ~ 0.7*(0.7*3.8 + 0.3*5.5)=2.59, PFOS 68 → PfosRisk=3.2*0.3=0.96 → TechnicalRisk ≈ 3.55
+
+News: 4 regulatory items (2 multi-source, recent) → sumW≈5.5, NewsRegScore≈(5.5/6)*10=9.2
+Forums: scamRate=0.18 → CommunityScamScore=1.8 → RegulatoryRisk ≈ 0.69.2 + 0.41.8 = 6.84
+
+LQI subs: freshness=55, duplication=70, completeness=80 → LqiComponentRisk ≈ 0.5*4.5 + 0.3*3 + 0.2*2 = 3.55
+MEI negRate 0.25 → MeiNegRisk=2.5 → MarketRisk ≈ 0.63.55 + 0.42.5 = 3.13
+
+Compare delta −8.0 vs median → DeltaRisk ≈ (8/30)*10=2.67, percentile=42 → RankRisk=5.8 → CompetitiveRisk ≈ 0.72.67 + 0.35.8 = 3.65
+
+OverallRisk ≈ (6.84 + 3.55 + 3.13 + 3.65)/4 = 4.79 → “Medium Risk”
+Confidence: newsCoverage=1, forumCoverage=0.6, cohortStrength=0.8, recency=1 → 0.35*1 + 0.25*0.6 + 0.2*0.8 + 0.2*1 = 0.86 → “High”.

@@ -1,0 +1,137 @@
+{
+  "schema_version": "consumers.micro.v3",
+  "snapshot": {
+    "id": "propertyfinder-uae-2025-09-21",
+    "portal": {
+      "name": "Property Finder",
+      "country": "UAE",
+      "locales": ["en", "ar"]
+    },
+    "as_of": "2025-09-21",
+    "confidence": 0.85
+  },
+  "resolver": {
+    "websites": [
+      "https://www.propertyfinder.ae",
+      "https://www.propertyfinder.com"
+    ],
+    "app_store": {
+      "ios_app_id": "897540233",
+      "android_package": "ae.propertyfinder.propertyfinder"
+    },
+    "review_profiles": {
+      "trustpilot": "https://www.trustpilot.com/review/www.propertyfinder.ae",
+      "google_place": null
+    },
+    "help_center": "https://support.propertyfinder.ae/hc/en-us",
+    "blog": "https://www.propertyfinder.ae/blog/"
+  },
+  "ratings": {
+    "ios": {
+      "rating": 4.7,
+      "ratings_count": 7600,
+      "version": "14.33.1",
+      "last_update": "2025-09-15",
+      "snippets": [
+        {
+          "quote": "Everything is smooth and fast; it helped me get the home I was looking for.",
+          "date": "2023-10-23",
+          "source_id": "ev_2"
+        },
+        {
+          "quote": "Good app with great options; please add more filter fields.",
+          "date": "2018-10-14",
+          "source_id": "ev_2"
+        },
+        {
+          "quote": "Rude and unprofessional agent; this will be my last time.",
+          "date": "2023-05-06",
+          "source_id": "ev_2"
+        }
+      ]
+    },
+    "android": {
+      "rating": 4.0,
+      "reviews_count": 6530,
+      "installs_range": "1M+",
+      "last_update": "2025-09-05",
+      "snippets": [
+        {
+          "quote": "Fake pricing everywhere; not a single accurate price.",
+          "date": "2025-08-31",
+          "source_id": "ev_3"
+        },
+        {
+          "quote": "None of the listings I tried are real or accurate.",
+          "date": "2025-07-14",
+          "source_id": "ev_3"
+        },
+        {
+          "quote": "Not possible to log in on mobile; the app is broken.",
+          "date": "2025-08-29",
+          "source_id": "ev_3"
+        }
+      ]
+    },
+    "aggregators": {
+      "trustpilot": {
+        "stars": 1.9,
+        "reviews_count": 33,
+        "snippets": [
+          {
+            "quote": "They just want your money to advertise, then forget you.",
+            "date": "2025-09-17",
+            "source_id": "ev_6"
+          },
+          {
+            "quote": "The platform became slower with frequent glitches.",
+            "date": "2025-05-29",
+            "source_id": "ev_6"
+          },
+          {
+            "quote": "They never improve listing and agent quality.",
+            "date": "2024-12-30",
+            "source_id": "ev_6"
+          }
+        ]
+      },
+      "google_place": {
+        "stars": null,
+        "reviews_count": null,
+        "snippets": []
+      }
+    }
+  },
+  "complaints_12m": [
+    {
+      "topic": "scam",
+      "quote": "I lost more than 12k AED (Scam) booking one unit advertised.",
+      "date": "2024-10-30",
+      "source_id": "ev_6"
+    },
+    {
+      "topic": "stale",
+      "quote": "Listings aren't real or accurate; reporting does nothing.",
+      "date": "2025-07-14",
+      "source_id": "ev_3"
+    },
+    {
+      "topic": "wrong location",
+      "quote": "Listing stated GATE DIFC but was far from it.",
+      "date": "2024-12-02",
+      "source_id": "ev_6"
+    },
+    {
+      "topic": "UX gaps",
+      "quote": "Login not possible; app keeps scrolling by itself.",
+      "date": "2025-08-29",
+      "source_id": "ev_3"
+    }
+  ],
+  "architecture_bonus_flags": [
+    "DLD compliant verification",
+    "SuperAgent verification system",
+    "Verified listings filter available"
+  ],
+  "review_integrity_flags": []
+}

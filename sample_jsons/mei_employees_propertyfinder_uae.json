@@ -1,0 +1,106 @@
+{
+  "schema_version": "employees.micro.v3",
+  "snapshot": {
+    "id": "propertyfinder-workplace-uae-2025-09-21",
+    "portal": {
+      "name": "Property Finder",
+      "country": "UAE",
+      "locales": ["en", "ar"]
+    },
+    "as_of": "2025-09-21",
+    "confidence": 0.85
+  },
+  "inputs": {
+    "glassdoor": {
+      "overall": 4.4,
+      "would_recommend_pct": 91,
+      "subscores": {
+        "work_life_balance": 4.3,
+        "culture_values": 4.5,
+        "career_opportunities": 4.5,
+        "compensation_benefits": 4.1,
+        "senior_management": 4.4,
+        "ceo_approval": 95,
+        "business_outlook_positive": 88
+      },
+      "quotes": [
+        {
+          "text": "Great environment and people, Lots of changes all the time",
+          "sentiment": "positive",
+          "date": "2024-09-01"
+        },
+        {
+          "text": "Old-fashioned, macho, arrogant, narrow-minded sales culture",
+          "sentiment": "negative",
+          "date": "2024-09-29"
+        },
+        {
+          "text": "Property Finder offers a fulfilling and rewarding work experience",
+          "sentiment": "positive",
+          "date": "2024-11-15"
+        },
+        {
+          "text": "The company prioritises its employees, ensuring that people come first",
+          "sentiment": "positive",
+          "date": "2025-08-20"
+        }
+      ]
+    },
+    "indeed": {
+      "overall": 4.5,
+      "quotes": [
+        {
+          "text": "I've never been surrounded by so many genuine, authentic, and nice people",
+          "sentiment": "positive",
+          "date": "2020-05-21"
+        },
+        {
+          "text": "Amazing experience for me. You can learn lot of new things and very good work-life",
+          "sentiment": "positive",
+          "date": "2020-05-21"
+        },
+        {
+          "text": "Extremely poor interview process. Complete waste of time",
+          "sentiment": "negative",
+          "date": "2024-08-15"
+        }
+      ]
+    },
+    "comparably": {
+      "overall": null,
+      "quotes": [
+        {
+          "text": "Compensation scores in the Bottom 35% of similar sized companies",
+          "sentiment": "negative",
+          "source": "compensation_analysis"
+        },
+        {
+          "text": "Perks And Benefits in the Top 50% of similar sized companies",
+          "sentiment": "positive",
+          "source": "benefits_analysis"
+        }
+      ]
+    },
+    "hiring_momentum": {
+      "direction": "positive",
+      "evidence_ids": ["ev_7", "ev_8", "ev_9"]
+    },
+    "leadership_changes": [
+      {
+        "event": "Major C-suite appointments - new President, CHO, CCO, CFO",
+        "date": "2020-11-02",
+        "source_id": "ev_6"
+      },
+      {
+        "event": "Jamie O'Mahony hired as Group CFO",
+        "date": "2024-12-01",
+        "source_id": "ev_10"
+      },
+      {
+        "event": "$525M strategic investment led by Permira announced",
+        "date": "2025-09-09",
+        "source_id": "ev_11"
+      }
+    ]
+  }
+}

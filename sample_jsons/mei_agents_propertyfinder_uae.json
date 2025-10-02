@@ -1,0 +1,139 @@
+{
+  "schema_version": "agents.micro.v3",
+  "snapshot": {
+    "id": "propertyfinder-agents-uae-2025-09-21",
+    "portal": {
+      "name": "Property Finder",
+      "country": "UAE"
+    },
+    "as_of": "2025-09-21",
+    "confidence": 0.75
+  },
+  "RAW": {
+    "ROI": 0,
+    "PricingFairness": 0,
+    "Support": 0
+  },
+  "inputs": {
+    "pricing_pages": [
+      {
+        "title": "Member Terms – Fees/packages",
+        "quote": "We offer a number of different packages that vary in terms of price and services included.",
+        "date": "2020-08-18",
+        "source_ids": ["ev_1"]
+      },
+      {
+        "title": "PF Flex – dynamic pricing credits",
+        "quote": "Failure to do so will result in the Credit being deemed as used and being permanently lost.",
+        "date": "2020-07-21",
+        "source_ids": ["ev_2"]
+      },
+      {
+        "title": "Industry write-up on PF Flex pricing",
+        "quote": "shifted from traditional subscriptions to variable listing fees… aims to create an equitable marketplace",
+        "date": "2023-01-12",
+        "source_ids": ["ev_12"]
+      }
+    ],
+    "scale_claims": [
+      {
+        "claim": "Explore 350,000+ listings across the UAE and beyond.",
+        "date": "2025-09-21",
+        "source_ids": ["ev_19"]
+      },
+      {
+        "claim": "Operates web and app products in 6 MENAT countries.",
+        "date": "2025-09-16",
+        "source_ids": ["ev_5"]
+      },
+      {
+        "claim": "Announced $525m strategic investment led by Permira.",
+        "date": "2025-09-09",
+        "source_ids": ["ev_13"]
+      }
+    ],
+    "lead_quality_quotes": [
+      {
+        "quote": "SuperAgent uses millions of data points and aims to help home-seekers find the most responsive agents.",
+        "date": "2022-06-24",
+        "source_ids": ["ev_18"]
+      },
+      {
+        "quote": "Criteria include WhatsApp response time and overall response rate.",
+        "date": "2025-04-29",
+        "source_ids": ["ev_11"]
+      }
+    ],
+    "refund_policies": [
+      {
+        "policy": "Single-Use Premium: you cannot pause or cancel the use, or get a refund.",
+        "date": "2020-02-01",
+        "source_ids": ["ev_3"]
+      },
+      {
+        "policy": "PF Flex: unused monthly credits are permanently lost at expiry.",
+        "date": "2020-07-21",
+        "source_ids": ["ev_2"]
+      }
+    ],
+    "sla_mentions": [
+      {
+        "statement": "systems or technological failure may impede or prevent access to all or any part of the property data",
+        "date": "2020-08-18",
+        "source_ids": ["ev_1"]
+      },
+      {
+        "statement": "Support contact provided: support@propertyfinder.ae .",
+        "date": "2025-09-21",
+        "source_ids": ["ev_4"]
+      }
+    ],
+    "competitive_pressure": [
+      {
+        "statement": "Competes with rival online property marketplace Dubizzle and Bayut.",
+        "date": "2025-09-09",
+        "source_ids": ["ev_13"]
+      }
+    ],
+    "claims_register": [
+      {
+        "claim": "Data Finder provides real-time transaction data based on Property Finder and UAE government data.",
+        "date": "2025-09-21",
+        "source_ids": ["ev_17"]
+      },
+      {
+        "claim": "PF Flex introduced as a dynamic pricing model to make listings more cost-conscious.",
+        "date": "2023-01-12",
+        "source_ids": ["ev_12"]
+      }
+    ],
+    "reg_items": [
+      {
+        "item": "Advertising permit (Trakheesi) required for electronic real estate advertisements in Dubai.",
+        "quote": "This service allows applying for a real estate advertisement permit.",
+        "date": "2025-09-17",
+        "source_ids": ["ev_14"]
+      },
+      {
+        "item": "Public can verify DLD licenses and permits via Trakheesi.",
+        "quote": "This service allows a customer to verify the e-copy of the licenses and permits.",
+        "date": "2025-09-17",
+        "source_ids": ["ev_15"]
+      },
+      {
+        "item": "Portal instructs advertisers to obtain required permits for publishing listings.",
+        "quote": "you are responsible to obtain and possess any necessary permits to market and publish listings on the Website",
+        "date": "2020-08-18",
+        "source_ids": ["ev_1"]
+      }
+    ]
+  },
+  "evidence_notes": [
+    "Pricing model moved to PF Flex (dynamic, credit-based) and described as more equitable; official terms confirm package-based fees and loss of unused credits.",
+    "Lead quality and responsiveness are productized via SuperAgent ranking and dashboards tracking response time/rate.",
+    "Support/SLA: no uptime guarantee; explicit disclaimer of potential technological failure; contact route via support email.",
+    "Refunds/terms: Single-Use Premium explicitly non-refundable once activated; PF Flex credits expire if not used.",
+    "Competitive pressure primarily from Bayut/dubizzle per Reuters investment coverage.",
+    "Regulatory: DLD Trakheesi advertising permit mandatory for electronic ads; verification portal available; PF terms require advertisers to hold permits."
+  ]
+}

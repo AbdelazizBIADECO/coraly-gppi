@@ -1,0 +1,391 @@
+Your current screens stay intact; we’re layering in a few high-signal modules and micro-UI tweaks so investors/operators get more insight without clutter.
+What’s new (by area)
+Global (all screens)
+* Evidence chips on every material claim (tap → right drawer with source, snippet, confidence).
+* Uncertainty banner (“N items need verification”) pulling from uncertainty[].
+* Assumption badge for any estimate/inference (e.g., ARPU, TAM), with a hover formula.
+* Persona switcher (Investor • Product • Ops • Compliance) = preset filters/order.
+* Period/source labels standardized (e.g., “Aug-2025 — Similarweb”) to avoid ambiguity.
+L0 (Portfolio / List)
+* No layout change; adds:
+    * Saved views (premium): persist filters/sorts.
+    * Compare drawer persists selection across navigation.
+    * Evidence density dot on each card (how many claims have sources).
+Marketplace Profile (tabs)
+Overview
+* Trust Score donut (weighted from existing scores if available).
+* Evidence strip under hero (Key: Valuation, Traffic, Regions).
+* Uncertainty banner (if any open items).
+Business Model
+* TAM Waterfall + Sensitivity sliders (adoption %, ARPU range) → live TAM/SAM corridor.
+* Export to CSV/PDF (premium).
+Product & Tech
+* Tech & AI card (stack chips, AI use cases) with “Observed notes”.
+* Performance mini-KPIs (Android installs, pages/visit, bounce).
+Traction (new tab or section)
+* Traffic & Supply: sessions, listings count, engagement highlights.
+* Optional sparkline for last snapshots (if you have history).
+Risks & Dependencies
+* Structured risk lists (Regulatory/Technical/Competitive/Dependency) with severity tag + evidence chip per bullet.
+* “Create action item” shortcut to your existing action_items.
+Opportunities & Moats
+* Growth levers and moats as tiles; each tile supports a target KPI (optional).
+Compliance (new card/section)
+* PDPL posture, Advertising permits integration, Policy links — all with evidence chips.
+Insights (marketplace-native)
+* Liquidity heatmap (area → listings/impressions).
+* TrustOps KPIs: Response SLA %, Duplicate rate, De-list time.
+* Mortgage attach: Pre-approval rate, lenders integrated, TAT (hrs).
+Benchmarks (optional tab/section)
+* Peer table (traffic, proxy ARPU, notes) with evidence links.
+Funding
+* Rounds timeline (uses funding.rounds[]) in addition to your current “last round” KPI.
+Ownership
+* Subsidiary chips/map (subs → country/product linkage), clickable to filter other sections.
+Evidence (Level-3)
+* Full Evidence table (source/claim/snippet/confidence), filters + export (premium).
+* Verify queue (from uncertainty[]) as a checklist.
+Micro-interactions & behavior
+* Cards/tables: subtle hover lift, sticky headers; row expand for long bullets.
+* All new modules hide automatically if there’s no data (conditional render).
+* Nothing removed from your existing UI; these are drop-in sections/cards.
+Monetization hooks (kept simple)
+* Free: all overview content, evidence chips, assumption badges.
+* Premium: TAM sensitivity + exports, benchmarks export, full evidence export, saved views, >2-way compare, watchlists.
+If you want, I can name the exact component files/props for each new module so engineering can drop them straight in (e.g., LiquidityHeatmap, MortgageAttachCard, TAMWaterfall, EvidenceChip, UncertaintyBanner).
+
+
+here are the exact components, filenames, and TypeScript props you can drop into your repo. they’re additive to your current UI and map 1:1 to the extended marketplace_profiles schema you shared.
+
+📁 folders
+
+/components/marketplace
+  EvidenceChip.tsx
+  EvidenceDrawer.tsx
+  UncertaintyBanner.tsx
+  AssumptionBadge.tsx
+
+  TAMWaterfall.tsx
+  LiquidityHeatmap.tsx
+  TrustOpsCard.tsx
+  MortgageAttachCard.tsx
+
+  TechAIOverview.tsx
+  PerformanceMiniKPIs.tsx
+
+  RiskList.tsx
+  OpportunityTiles.tsx
+  ComplianceCard.tsx
+  BenchmarksTable.tsx
+  FundingTimeline.tsx
+  SubsidiaryChips.tsx
+
+  PersonaSwitcher.tsx
+  SavedViewsBar.tsx
+  CompareDrawer.tsx
+all components render conditionally (hide if no data) and support light/dark via css vars/tailwind. the names below are final.
+
+🔌 shared types (put in /types/marketplace.ts)
+
+export type EvidenceItem = {
+  source: string;
+  claim: string;
+  snippet: string;
+  confidence: "low" | "medium" | "high";
+};
+
+export type AreaStat = { area: string; listings?: number; impressions?: number };
+
+export type TamModel = {
+  agenciesTotal?: number;
+  adoptionPct?: number;   // %
+  pfSharePct?: number;    // %
+  arpuRange?: [number, number]; // min,max in USD
+};
+
+export type Peer = { name: string; traffic?: number | null; proxyArpu?: number | null; notes?: string | null };
+
+export type TechStackBrief = {
+  frontend?: string;
+  backend?: string;
+  infra?: string;
+  aiMlUsage?: string[];
+};
+
+export type PerformanceBrief = {
+  androidInstalls?: string | number;
+  webVisitsMonthly?: number;
+  pagesPerVisit?: number;
+  bounceRate?: number;   // 0–1
+  lastObserved?: string; // ISO
+};
+
+🧩 components & props
+1) evidence & certainty
+/components/marketplace/EvidenceChip.tsx
+
+type EvidenceChipProps = { item: EvidenceItem; onClick?: () => void; compact?: boolean };
+export default function EvidenceChip({ item, onClick, compact=false }: EvidenceChipProps) { /* pill with source + confidence */ }
+/components/marketplace/EvidenceDrawer.tsx
+
+type EvidenceDrawerProps = {
+  open: boolean;
+  onClose: () => void;
+  items: EvidenceItem[];
+  title?: string;
+};
+export default function EvidenceDrawer(p: EvidenceDrawerProps) { /* right drawer, table of evidence */ }
+/components/marketplace/UncertaintyBanner.tsx
+
+type UncertaintyBannerProps = { items?: string[]; onOpenVerify?: () => void };
+export default function UncertaintyBanner({ items=[], onOpenVerify }: UncertaintyBannerProps) { /* shows count + CTA */ }
+/components/marketplace/AssumptionBadge.tsx
+
+type AssumptionBadgeProps = { label?: "ESTIMATE" | "INFERRED"; tooltip?: string };
+export default function AssumptionBadge({ label="ESTIMATE", tooltip }: AssumptionBadgeProps) { /* small pill with ? tooltip */ }
+
+2) marketplace-native insight modules
+/components/marketplace/TAMWaterfall.tsx
+
+type TAMWaterfallProps = {
+  model?: TamModel;
+  currency?: "USD" | "AED" | "SAR" | string;
+  editable?: boolean;                 // premium gate
+  onChange?: (m: TamModel) => void;   // emits slider changes
+};
+export default function TAMWaterfall({ model, currency="USD", editable=false, onChange }: TAMWaterfallProps) { /* waterfall + sliders */ }
+/components/marketplace/LiquidityHeatmap.tsx
+
+type LiquidityHeatmapProps = { data?: AreaStat[]; metric?: "listings" | "impressions" | "ratio" };
+export default function LiquidityHeatmap({ data=[], metric="ratio" }: LiquidityHeatmapProps) { /* choropleth or table heat */ }
+/components/marketplace/TrustOpsCard.tsx
+
+type TrustOpsCardProps = {
+  responseSlaPct?: number;     // e.g., 62
+  duplicateRate?: number;      // %
+  deListTimeDays?: number;     // 2.1
+  evidence?: EvidenceItem[];
+};
+export default function TrustOpsCard(p: TrustOpsCardProps) { /* 3 KPIs + evidence icons */ }
+/components/marketplace/MortgageAttachCard.tsx
+
+type MortgageAttachCardProps = {
+  preapprovalRate?: number;    // %
+  lendersIntegrated?: number;  // count
+  tatHours?: number;           // hours
+  evidence?: EvidenceItem[];
+};
+export default function MortgageAttachCard(p: MortgageAttachCardProps) { /* KPIs + trend placeholders */ }
+
+3) product, tech & performance
+/components/marketplace/TechAIOverview.tsx
+
+type TechAIOverviewProps = {
+  stack?: TechStackBrief;
+  observations?: string;       // from productTechnology.techStack notes
+  evidence?: EvidenceItem[];
+};
+export default function TechAIOverview(p: TechAIOverviewProps) { /* chip grid + notes */ }
+/components/marketplace/PerformanceMiniKPIs.tsx
+
+type PerformanceMiniKPIsProps = { perf?: PerformanceBrief; evidence?: EvidenceItem[] };
+export default function PerformanceMiniKPIs({ perf, evidence }: PerformanceMiniKPIsProps) { /* 3-4 small KPIs */ }
+
+4) risks, opps, compliance
+/components/marketplace/RiskList.tsx
+
+type RiskListProps = {
+  regulatory?: string[];
+  technical?: string[];
+  competitive?: string[];
+  dependencies?: string[];
+  onCreateAction?: (title: string, riskCategory: string) => void; // creates action_items
+  evidenceByRisk?: Record<string, EvidenceItem[]>; // optional map
+};
+export default function RiskList(p: RiskListProps) { /* 4 accordions + add action */ }
+/components/marketplace/OpportunityTiles.tsx
+
+type OpportunityTilesProps = {
+  growthLevers?: string[];
+  featureWhiteSpaces?: string[];
+  moats?: string[];
+};
+export default function OpportunityTiles(p: OpportunityTilesProps) { /* grid of tiles with icons */ }
+/components/marketplace/ComplianceCard.tsx
+
+type ComplianceCardProps = {
+  pdplStatus?: string;
+  advertisingPermitIntegration?: string;
+  policyLinks?: string[];
+  evidence?: EvidenceItem[];
+};
+export default function ComplianceCard(p: ComplianceCardProps) { /* list with links + chips */ }
+
+5) benchmarks, funding, ownership
+/components/marketplace/BenchmarksTable.tsx
+
+type BenchmarksTableProps = { peers?: Peer[]; evidence?: EvidenceItem[]; premium?: boolean };
+export default function BenchmarksTable({ peers=[], evidence=[], premium=false }: BenchmarksTableProps) { /* table + export (premium) */ }
+/components/marketplace/FundingTimeline.tsx
+
+type FundingRound = { date: string; investor: string; amount: number; notes?: string };
+type FundingTimelineProps = {
+  rounds?: FundingRound[];
+  lastRound?: { date: string; amount: number; investors: string[] };
+  valuation?: number;
+  evidence?: EvidenceItem[];
+};
+export default function FundingTimeline(p: FundingTimelineProps) { /* timeline + headline KPIs */ }
+/components/marketplace/SubsidiaryChips.tsx
+
+type SubsidiaryChipsProps = { subsidiaries?: string[]; onClick?: (sub: string) => void };
+export default function SubsidiaryChips(p: SubsidiaryChipsProps) { /* clickable chips */ }
+
+6) global helpers
+/components/marketplace/PersonaSwitcher.tsx
+
+type Persona = "Investor" | "Product" | "Ops" | "Compliance";
+type PersonaSwitcherProps = { value: Persona; onChange: (p: Persona) => void };
+export default function PersonaSwitcher(p: PersonaSwitcherProps) { /* segmented control */ }
+/components/marketplace/SavedViewsBar.tsx
+
+type SavedView = { id: string; name: string; query: Record<string, any> };
+type SavedViewsBarProps = {
+  views: SavedView[];
+  onSave: (name: string, query: Record<string, any>) => void;
+  onSelect: (id: string) => void;
+  onDelete?: (id: string) => void;
+  premium?: boolean;
+};
+export default function SavedViewsBar(p: SavedViewsBarProps) { /* save/apply filters */ }
+/components/marketplace/CompareDrawer.tsx
+
+type CompareItem = { id: string; name: string; logoUrl?: string };
+type CompareDrawerProps = {
+  open: boolean; onClose: () => void;
+  items: CompareItem[];
+  onRemove: (id: string) => void;
+  premium?: boolean; // >2 compare gate
+};
+export default function CompareDrawer(p: CompareDrawerProps) { /* side-by-side compare */ }
+
+🔗 data wiring (field → component)
+* marketplace_profiles.generalInfo → page hero + SubsidiaryChips (from ownership.subsidiaries)
+* businessModel → monetization list; TAMWaterfall uses insights.tamModel (keep businessModel.tam as headline)
+* productTechnology.techStack → TechAIOverview
+* productTechnology.performance → PerformanceMiniKPIs
+* insights.liquidity → TrustOpsCard (SLA/duplicates/de-list) + LiquidityHeatmap (listingsByArea)
+* insights.mortgageAttach → MortgageAttachCard
+* insights.benchmarks.peers → BenchmarksTable
+* funding.rounds[]/funding.lastRound/valuation → FundingTimeline
+* risks_detail.* → RiskList (+ create action via /api/action-items)
+* opportunities_detail.* → OpportunityTiles
+* compliance.* → ComplianceCard
+* evidenceRefs[] → fetch from evidences by claimKey → pass into EvidenceChip/EvidenceDrawer
+* uncertainty[] → UncertaintyBanner
+
+🧪 example usage (overview page snippet)
+
+import EvidenceChip from "@/components/marketplace/EvidenceChip";
+import UncertaintyBanner from "@/components/marketplace/UncertaintyBanner";
+import TAMWaterfall from "@/components/marketplace/TAMWaterfall";
+import TrustOpsCard from "@/components/marketplace/TrustOpsCard";
+import TechAIOverview from "@/components/marketplace/TechAIOverview";
+
+export default function MarketplaceOverview({ data }: { data: MarketplaceProfileHydrated }) {
+  const { generalInfo, businessModel, productTechnology, insights, evidence } = data;
+
+  return (
+    <div className="space-y-6">
+      <header className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">{generalInfo.name}</h1>
+          <p className="text-slate-600">{generalInfo.country} • Founded {generalInfo.yearFounded}</p>
+          <div className="flex gap-2 mt-2">
+            {(evidence?.valuation || []).map((e, i) => <EvidenceChip key={i} item={e} />)}
+          </div>
+        </div>
+        <UncertaintyBanner items={data.uncertainty} onOpenVerify={() => {/* open Evidence tab */}} />
+      </header>
+
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <TAMWaterfall model={insights?.tamModel} editable={data.isPremium} onChange={(m)=>{/* save draft */}} />
+        </div>
+        <TrustOpsCard
+          responseSlaPct={insights?.liquidity?.responseSlaPct}
+          duplicateRate={insights?.liquidity?.duplicateRate}
+          deListTimeDays={insights?.liquidity?.deListTimeDays}
+          evidence={evidence?.trustOps}
+        />
+      </section>
+
+      <TechAIOverview stack={productTechnology?.techStack} observations={productTechnology?.featureSetSummary?.join(" • ")} evidence={evidence?.tech} />
+    </div>
+  );
+}
+
+🛠️ hydration shape for the page (recommended DTO)
+
+// add on your server before sending to the page
+export type MarketplaceProfileHydrated = MarketplaceProfile & {
+  evidence?: {
+    valuation?: EvidenceItem[];
+    traffic?: EvidenceItem[];
+    trustOps?: EvidenceItem[];
+    tech?: EvidenceItem[];
+    funding?: EvidenceItem[];
+    compliance?: EvidenceItem[];
+  };
+  isPremium?: boolean;
+};
+
+💡 premium gates (simple flags)
+* TAMWaterfall.editable (true only for premium/enterprise)
+* BenchmarksTable export button visible when premium=true
+* CompareDrawer allow >2 items when premium=true
+* SavedViewsBar enabled when premium=true
+
+✅ done-for-you checklist
+* exact filenames & props
+* field-to-component mapping
+* example usage snippet
+* DTO to hydrate evidence buckets
+* premium flags to wire to your users.plan
+
+
+the UI does change/add compared to what you had before, but it’s all additive so nothing breaks. Based on the JSON schema you’re enforcing and the extensions we designed, here’s the delta:
+
+🔑 New UI modules (mapped to new schema fields)
+Schema field	New UI component	Placement
+evidence[] (required)	EvidenceChip + EvidenceDrawer	Inline on every KPI; drawer for full source/snippet/confidence
+uncertainty[] (required)	UncertaintyBanner	Banner on Overview tab; “N items need verification”
+businessModel.sam / businessModel.arpuEstimateUsd / insights.tamModel	TAMWaterfall (with sensitivity sliders, ARPU/adoption corridor)	Business Model tab
+insights.liquidity	TrustOpsCard (SLA %, duplicate %, de-list days) + LiquidityHeatmap	Insights tab
+insights.mortgageAttach	MortgageAttachCard	Insights tab
+insights.benchmarks	BenchmarksTable (peer traffic/ARPU)	Benchmarks tab/section
+productTechnology.techStack + productTechnology.performance	TechAIOverview, PerformanceMiniKPIs	Product & Tech tab
+risks_detail.*	RiskList (4 accordions + “create action item”)	Risks tab
+opportunities_detail.*	OpportunityTiles	Opportunities tab
+compliance.*	ComplianceCard (PDPL, permits, policy links)	Compliance section/tab
+funding.rounds[]	FundingTimeline	Funding tab
+ownership.subsidiaries[]	SubsidiaryChips	Overview/Ownership card
+🌍 Global additions
+* Persona Switcher (Investor / Product / Ops / Compliance) → preset view lens.
+* Saved Views Bar (premium only) → save filter/sort queries.
+* Compare Drawer (premium >2 items) → multi-profile comparison.
+* AssumptionBadge → appears wherever values are inferred/estimated.
+
+🎨 Visual behavior
+* All new components hide gracefully if JSON is empty.
+* Each KPI/bullet can show an EvidenceChip (click → EvidenceDrawer).
+* Uncertainty list drives a top-level banner and a “Verify queue” in the Evidence tab.
+* Premium gates:
+    * TAM sliders/editable corridor, Benchmarks export, >2 Compare, Saved Views, Evidence export.
+
+✅ Summary
+Compared to your old screens:
+* You keep all current cards (general info, funding, risks, scores).
+* You gain structured modules for liquidity, attach rates, TAM sensitivity, compliance, benchmarks, and evidence/uncertainty surfacing.
+* No existing element is removed, only extended.
+* 

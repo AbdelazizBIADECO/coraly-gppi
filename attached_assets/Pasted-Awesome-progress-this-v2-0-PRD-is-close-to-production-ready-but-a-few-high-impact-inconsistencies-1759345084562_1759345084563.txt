@@ -1,0 +1,118 @@
+Awesome progress—this v2.0 PRD is close to “production-ready”, but a few high-impact inconsistencies will create product, data, and pricing drift if we ship as-is. Below is a crisp, actionable review: what’s strong, what collides with earlier decisions or feasibility, and the redlines Replit can apply immediately.
+
+✅ What’s strong
+
+Four-index core (LQI, MEI, DSHI, PFOS) matches the “executive scorecard” direction and keeps DSHI (good for future expansion beyond SEO).
+
+Executive Scorecard view is clear (gauges, confidence badges, trend, cohort label, top actions).
+
+Global News spec aligns with our plan-gated filter matrix and “Affects your portal” enrichment.
+
+Community Voices (Forums) is defined, with quotes ≤25 words, drivers, source links, activity—great for MEI narrative.
+
+Monetization infra (UpsellModal variants, capabilities object, 403→upsell flow, telemetry) is solid.
+
+❗Critical inconsistencies & risks (with fixes)
+1) MEI methodology vs data feasibility (public-only rule)
+
+Issue: v2.0 MEI Components include:
+
+Search & Discovery (35%): search relevance, filter effectiveness, load times
+
+User Engagement (30%): session duration, pages/visit, bounce rates
+
+These require instrumented product analytics or 3rd-party estimates—not guaranteed publicly verifiable. Our GPPI charter and pipeline rely on public signals (stores, reviews/forums, Lighthouse/CrUX, visible UI), not private analytics.
+
+Fix (redline):
+
+Replace “User Engagement” with App/Store Adoption & Ratings (vol-weighted iOS/Android + Trustpilot/Google Reviews themes).
+
+Constrain “Search & Discovery” to visible UX checks (filter depth, result clarity, pagination/empty-state patterns)—measured from public pages + Lighthouse/CrUX for lab/field perf.
+
+Keep Community Sentiment (35%) as specified (forums + reviews), but do not let it numerically override the modeled score unless the rule is defined.
+
+
+2) Community Voices gating vs plan tables
+
+In MEI 1.2, you state: “Pro+ feature gated behind ‘evidence’ entitlement.”
+
+In 3.2 Pro Single Portal, you entitle “Evidence and community insights”.
+
+Fix (pick one and apply everywhere):
+
+do this:   (Pro Country+) Community Voices = Pro Country and above (ties to evidence). to keep Forums as an up-market differentiator
+
+
+3) Pricing tiers conflict with prior anchors
+
+v2.0 introduces $199 / $349 / Enterprise monthly tiers. Earlier deck & upsell copy used enterprise anchors ($12k/yr+, $30–60k/yr, $75–150k+/yr). enterprise annual pricing ($12k/yr+, $30–60k/yr, $75–150k+/yr) and remove the $199/$349 references. 
+
+
+4) DSHI vs TSQI boundary
+
+v2.0 Core Indices = 4 only (no TSQI). ✅
+
+But DSHI “Technical SEO (40%)” lists site speed, mobile optimization—these are performance (PSI/TSQI-like) signals.
+
+Fix:
+
+Keep field & lab CWV (LCP/INP/CLS) inside DSHI only insofar as they impact SEO discoverability (CrUX origin + Lighthouse lab).
+
+Do not bring non-SEO infra (HSTS/CSP, PWA) into DSHI.
+
+Document this in DSHI methods: “performance signals used only as they affect SEO health and indexability.”
+
+5) Compare Studio limits
+
+Section 2.3 says: “Multi-portal comparison (up to 10 portals)”.
+
+Plan gating then says: Pro Single 2, Pro Country 5, Regional/Global 10.
+
+Fix: In features bullet, say “up to 10, subject to plan limits,” and ensure UI caps match.
+
+6) Evidence access vs Free plan promises
+
+3.1 Free says: “Own portal metrics only (all 4 indices)” and “No evidence/community insights.” ✅
+
+2.1 Executive Scorecard shows “Supporting evidence drawer (collapsible, Pro+ feature)”—ensure Free never sees it.
+
+Fix:
+
+Free: show greyed evidence chips with upsell only; never open drawer.
+
+7) Cohort labels & “Cohort positioning labels”
+
+You use “Middle: Regional Leaders” in the scorecard copy, but no algorithm is specified.
+
+Fix: Define cohort labeling rules in Methods:
+
+Leaders: ≥80th percentile
+
+Middle: 40–79th
+
+Laggards: <40th
+
+Use cohort = country or plan-scoped default; display “%tile vs {{cohort}}”.
+
+8) API and plan gating mismatches
+
+Forum endpoints in 6. API are listed as accessible (GET /api/portals/:id/forums), but plan gating is mentioned elsewhere.
+
+Fix:
+
+Mark /forums endpoints as requires features.evidence (Pro Country+ per chosen Option A).
+
+Return 403 with upsell payload when gated.
+
+🧩 Small but important polish
+
+Executive Scorecard “Top 3 action items”: ensure Free gets exactly one visible card (others blurred) or update monetization section to “Top 3 visible”; right now sections disagree. (We previously agreed 1 free.)
+
+News “Premium” chip → rename to “Subscriber-only source” with tooltip.
+
+DSHI wording: update to “Discoverability & SEO Health Index” consistently in UI and methods.
+
+Confidence badge: confirm server returns confidence: low|medium|high for each index.
+
+Cohort switching: ensure Free is country-locked; change attempts return 403→upsell.
+

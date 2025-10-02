@@ -1,0 +1,169 @@
+Here’s a standalone PRD for the TSQI (Technology Stack Quality Index) page that you can drop into your product specs for Replit. It aligns with the GPPI framework, monetization fences, and evidence-first design.
+
+📄 Product Requirements Document
+
+Feature: Technology Stack Quality Index (TSQI) Page
+Module: GPPI Dashboard
+Version: 1.0
+Owner: Product / Engineering
+Date: [Insert date]
+
+1. Purpose
+
+The TSQI page allows portal operators, investors, and regulators to evaluate how modern, performant, and secure a portal’s technology stack is — based only on public signals (headers, HTML, assets, CWV/Lighthouse, PWA markers).
+
+The page must:
+
+Show subscores & evidence for Security, Delivery, PWA, Media/Hints, and SEO Primitives.
+
+Be explainable (evidence artifacts surfaced).
+
+Respect plan gating (Free vs Pro vs Country vs Regional).
+
+2. Scope
+In-scope
+
+UI page at /tsqi/:portal_id
+
+Subscores + percentile badge vs cohort
+
+Evidence drawer for each metric
+
+Paywall previews (blurred cards, greyed evidence)
+
+Integration into Compare Studio & Portal Profile
+
+Out-of-scope
+
+TSQI scoring methodology changes (covered in GPPI spec)
+
+Crawlers/auditors (already exist in data pipeline)
+
+Billing flows (handled globally)
+
+3. Users & Personas
+
+Portal Operator (primary): wants to see tech health, quick wins, benchmarking.
+
+Investor: checks infra maturity, scalability signals.
+
+Regulator: checks compliance/security adoption.
+
+4. User Stories
+
+As a portal operator, I want to see my TSQI score and percentile so I know where I stand vs peers.
+
+As a pro user, I want to open evidence for each subscore so I trust the data.
+
+As a free user, I want a preview with blurred competitor data so I understand value but upgrade to unlock.
+
+As an analyst, I want to export CSV of TSQI subscores to share in reports.
+
+5. Functional Requirements
+5.1 Layout & Components
+
+Header
+
+Portal logo, GPPI/TSQI score, percentile badge (“78th %tile vs UK market”).
+
+Cohort selector (scope gated by plan).
+
+Subscore Cards
+
+5 cards: Security, Delivery, PWA, Media & Hints, SEO Primitives.
+
+Each card: score (0–100), confidence badge, trend sparkline.
+
+Free → blurred competitor cards in Compare view.
+
+Evidence Drawer
+
+Opens from card; shows raw evidence:
+
+Security: headers (HSTS, CSP, TLS version).
+
+Delivery: CDN fingerprint, HTTP/2/3, cache headers, compression.
+
+PWA: manifest.json, service worker presence.
+
+Media/Hints: WebP/AVIF usage, lazy-loading, preload/preconnect.
+
+SEO Primitives: canonical, OG tags, hreflang, sitemap endpoints.
+
+Download CSV (Pro+).
+
+Insights Section
+
+Top 3 “Quick Wins” (auto-generated from lowest subscores).
+
+Example: “Enable HSTS preload for stricter HTTPS adoption.”
+
+Compare Integration
+
+Left: self card.
+
+Right: competitors (blurred if Free).
+
+Drivers: subscores with deltas.
+
+5.2 Plan Gating
+
+Free:
+
+See own TSQI score + subscores.
+
+Competitors blurred.
+
+Evidence chips greyed.
+
+Pro (Single):
+
+Unlock self vs 3 competitors.
+
+Full evidence drawer.
+
+CSV export.
+
+Pro+ (Country):
+
+All portals in country cohort.
+
+Country/Region percentile toggles.
+
+Regional/Global:
+
+Global cohorts.
+
+API export.
+
+Daily refresh option.
+
+5.3 Data & Refresh
+
+Scores & evidence provided by backend crawler pipeline.
+
+Refresh cadence = monthly (Pro), monthly/weekly (Country), weekly/daily (Regional).
+
+Latest refresh timestamp shown on page.
+
+6. Non-Functional Requirements
+
+Performance: Page TTI < 2.5s; evidence drawer loads in < 1.5s with cached JSON.
+
+Accessibility: WCAG 2.1 AA; tooltips for metrics; tab order correct.
+
+Security: No sensitive data; all evidence is public-only.
+
+Auditability: Every subscore links to evidence_id → source_id.
+
+7. Acceptance Criteria
+
+✅ Free users see portal’s own TSQI, blurred competitors, grey evidence.
+
+✅ Paid users see subscores, evidence, Quick Wins, exports (per plan).
+
+✅ Percentile badge shows cohort scope; locked if outside plan.
+
+✅ Evidence drawer shows raw artifacts (headers, HTML snippets, screenshots).
+
+✅ Compare Studio integration shows TSQI as a tab with consistent fences.

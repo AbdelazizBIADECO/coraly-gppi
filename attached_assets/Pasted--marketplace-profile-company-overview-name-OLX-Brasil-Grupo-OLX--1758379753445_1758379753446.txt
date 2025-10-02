@@ -1,0 +1,135 @@
+{
+  "marketplace_profile": {
+    "company_overview": {
+      "name": "OLX Brasil (Grupo OLX)",
+      "url": "https://www.olx.com.br",
+      "headquarters": "Rio de Janeiro, Brazil (Rua do Catete, 359); office in São Paulo (Morumbi)",
+      "founding_year": 2010,
+      "founders": ["(Global brand founders) Fabrice Grinda", "Alejandro Oxenford"],
+      "key_executives": ["Olivier Aizac (CEO, Brazil)", "Marcos Leite (CRO)"],
+      "ownership": "50/50 joint venture between Prosus (OLX Group) and Adevinta; JV financed Grupo ZAP acquisition equally (R$2.9B, 2020, CADE-approved)",
+      "subsidiaries": ["ZAP Imóveis", "Viva Real", "DataZAP+", "Altimus (autos SaaS)"]
+    },
+    "market_model": {
+      "type": "Hybrid: P2P/B2C consumer marketplace + B2B vertical portals",
+      "supply_side": "Individuals (general goods), dealers (autos), brokers/agencies/developers (real estate)",
+      "demand_side": "Consumers nationwide searching for goods, vehicles, rentals and properties for sale",
+      "value_proposition": "Massive local inventory, integrated chat + payment + shipping with buyer protection; for real estate, unmatched reach plus DataZAP+/FipeZAP pricing intelligence"
+    },
+    "market_opportunity": {
+      "geographies_served": ["Brazil (nationwide)"],
+      "TAM_usd": "E-commerce US$36.3B (2025 Brazil); Digital ads US$14.3B (2024)→US$34.4B (2030); Recommerce ~US$3.66B (2025). OLX targets slices across these pools.",
+      "SAM_usd": "Brazil online classifieds/lead-gen in real estate, autos, and horizontal goods (not fully broken out publicly). Directionally multi-hundred million USD revenue pool.",
+      "penetrated_market_estimate": "EXAME cites ~70% of real-estate portal visits; Similarweb shows ~83M monthly visits to olx.com.br (Aug-2025).",
+      "market_trends": [
+        "Shift to buyer-paid fees in facilitated P2P transactions",
+        "Data-led real-estate monetization (AVMs, FipeZAP)",
+        "Heavy capex by e-commerce giants in Brazil pressuring attention/ads",
+        "Ongoing LGPD enforcement raising compliance requirements"
+      ]
+    },
+    "product_technology": {
+      "feature_set_summary": [
+        "OLX horizontal: listings, chat, online pay & ship, buyer protection",
+        "Real estate: ZAP/Viva/OLX Imóveis with cross-posting, pro tools, DataZAP+ analytics, FipeZAP indices",
+        "Autos: classifieds plus Altimus dealer SaaS",
+        "Ecosystem events: Conecta Imobi / Conecta Autos"
+      ],
+      "tech_stack": {
+        "frontend": "React/Next.js (public job specs)",
+        "backend": "Modern JS/Node and services; (exact stack not fully disclosed publicly)",
+        "AI_ML_usage": ["DataZAP+ AVMs and pricing models; portal data feeding FipeZAP indices"]
+      },
+      "performance_metrics": {
+        "mobile_score": null,
+        "speed_score": null,
+        "scale_indicators": [
+          "83M+ monthly visits (Aug-2025 Similarweb)",
+          "55M+ monthly users across portals",
+          "60M+ active listings"
+        ]
+      }
+    },
+    "traction_metrics": {
+      "monthly_users": 55000000,
+      "sessions": 83200000,
+      "growth_rate_percent": null,
+      "vendor_or_listing_count": 60000000,
+      "engagement_metrics": {
+        "retention_rate": null,
+        "usage_frequency": null
+      }
+    },
+    "monetization": {
+      "revenue_streams": [
+        "B2B subscriptions and vendor-paid advertising (real estate)",
+        "Buyer-paid service fee on horizontal pay-and-ship transactions",
+        "Display/native advertising",
+        "Dealer SaaS (Altimus)"
+      ],
+      "pricing_model": "Buyer fee pivot (5–7% bands) for facilitated P2P; tiered pro plans/VPAs in real estate",
+      "ARPU_estimate_usd": null,
+      "margins_assumed": "Margins compressed in FY25 per Prosus-related commentary; pathway to rebuild via mix and fee optimization"
+    },
+    "financials_funding": {
+      "known_funding_rounds": [
+        "2020: Acquisition of Grupo ZAP for R$2.9B (financed equally by JV partners)"
+      ],
+      "latest_valuation_usd": null,
+      "revenue_estimates_usd": "≈R$1.0B in 2023 (company interview, EXAME).",
+      "cost_structure_notes": "Post-2023 autos exit reduced burn; classifieds/real-estate opex focused on trust & safety, data products, and pro tools; FY25 noted margin compression in Brazil JV."
+    },
+    "risks_and_dependencies": {
+      "regulatory_risks": [
+        "LGPD enforcement tightening (ANPD sanctions framework, SCCs, investigations)",
+        "CADE scrutiny on future M&A"
+      ],
+      "technical_risks": [
+        "Fraud/abuse and payments risk in P2P transactions",
+        "Data governance and security obligations for FipeZAP/DataZAP datasets"
+      ],
+      "competitive_risks": [
+        "Time/attention and ad share competition vs. MercadoLibre/Shopee/Amazon",
+        "Vertical-specific challengers (e.g., QuintoAndar, Webmotors)"
+      ],
+      "dependency_risks": [
+        "Real estate revenue concentration",
+        "JV governance (50/50) potentially slowing certain pivots"
+      ]
+    },
+    "strategic_opportunities": {
+      "growth_levers": [
+        "Expand buyer-fee adoption and optimize take-rates",
+        "Monetize DataZAP+ deeper (developer/lender tools, consumer-facing pricing tools)",
+        "Grow dealer SaaS (Altimus) ARR",
+        "Expand pro tooling and VPA in real estate"
+      ],
+      "feature_white_spaces": [
+        "End-to-end rental journey (KYC, insurance, deposit products)",
+        "Expanded protection/escrow for higher-ticket horizontals",
+        "Seller financing/BNPL adjacencies within pay-and-ship"
+      ],
+      "moats": [
+        "Network effects at national scale",
+        "Embedded data assets (FipeZAP, AVMs)",
+        "Sticky pro integrations (XML/CRM), multi-portal syndication"
+      ]
+    },
+    "investment_fit": {
+      "stage": "Scaled category leader (JV) with multi-vertical footprint",
+      "expected_return_factors": [
+        "Fee-model uplift in horizontal",
+        "ARPU expansion in real estate via VPA + data",
+        "SaaS ARR growth in autos",
+        "Cost discipline and operating leverage"
+      ],
+      "valuation_reasonableness": "Reasonable contingent on restoring margins from FY25 trough and sustaining low-teens top-line growth; comps would hinge on portal peers and local ad-tech multiples.",
+      "key_milestones_forInvestment": [
+        "Paying-lister trends and churn in real estate",
+        "GMV and take-rate progression post buyer-fee shift",
+        "Traffic share vs. e-commerce giants",
+        "Compliance strengthening under LGPD"
+      ]
+    }
+  }
+}

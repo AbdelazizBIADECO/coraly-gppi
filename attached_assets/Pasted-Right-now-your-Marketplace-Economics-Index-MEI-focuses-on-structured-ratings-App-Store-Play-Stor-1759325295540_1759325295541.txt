@@ -1,0 +1,121 @@
+Right now your Marketplace Economics Index (MEI) focuses on structured ratings (App Store, Play Store, Trustpilot, Glassdoor) + sentiment themes (pricing, ROI, service, culture). By layering in “Top Discussion Forums per country/portal”, you give operators two new advantages:
+
+Where the conversations happen (community intelligence)
+
+Why the conversations are positive/negative (drivers of sentiment)
+
+🔎 Assessment
+
+Alignment with PRD:
+Perfectly aligned with MEI’s purpose (“how consumers, agents, and employees feel about a portal”) and with your evidence-first policy. These forums are public, repeatable sources, just like app store reviews.
+
+Data fetch clarity:
+Each forum entry is deterministic: URL, description, audience, activity. It can be scraped with a light wrapper (e.g., thread titles, last activity, keyword mentions of a portal brand).
+
+Inconsistencies:
+
+PRD currently only specifies structured reviews + press. This forum layer adds qualitative discussion evidence. You’ll need to extend your Evidence schema with:
+
+{
+  "type": "forum_thread",
+  "portal": "SeLoger",
+  "source": "bulle-immobiliere.org",
+  "thread_title": "...",
+  "date": "YYYY-MM-DD",
+  "sentiment": "negative",
+  "drivers": ["pricing", "listing accuracy"]
+}
+
+
+Scoring: today MEI weights CGD/LIS/ROI etc. Forums would feed into Perceived Sentiment (qualitative) but not the Modeled Score unless you formalize volume thresholds.
+
+Missing pieces:
+
+For each portal, you should surface top 3 forums by relevance + top 2 drivers of negative comments and top 2 drivers of positive comments.
+
+Need a confidence flag: some forums are niche, some are massive (Reddit).
+
+💡 Recommendation: PRD Addendum for MEI
+
+Section: Discussion Forums Enrichment
+
+Definition: Forums and online communities where portals are frequently discussed are included as evidence for MEI’s Perceived Sentiment.
+
+Output:
+For each portal (per country), surface:
+
+Top forums (3–5) by volume & relevance
+
+Positive drivers: (e.g., “easy to find rentals”, “strong mobile UX”)
+
+Negative drivers: (e.g., “bait pricing”, “duplicate listings”)
+
+Representative quotes (≤25 words) with source links
+
+Evidence integration:
+
+Forums are stored in the evidence object with metadata: forum name, URL, activity, quote, driver.
+
+Quotes must be dated & sourced (with permalink).
+
+Confidence score per forum = function of activity level, recency, and # of independent mentions.
+
+UI presentation:
+
+In Portal Profile → MEI tab, add a “Community Voices” section:
+
+“Top 3 Forums where [Portal] is most discussed”
+
+Two-column list: Positive themes vs Negative themes (with counts)
+
+Expandable drawer → direct forum links
+
+Scoring impact:
+
+Forums affect Perceived Sentiment Score only.
+
+They do not change the weighted MEI Modeled Score, but can explain why Perceived vs Modeled diverge.
+
+📊 Example (France / SeLoger)
+
+Community Voices
+
+Top Forums
+
+Bulle Immobilière – “Investors debate whether SeLoger ads are overpriced”
+
+Reddit r/immobilier – “Users praise SeLoger’s filters but complain about outdated listings”
+
+Droit-Finances – “Scam reports involving Leboncoin vs SeLoger”
+
+Positive Drivers
+
+“Wide coverage of listings” (Reddit)
+
+“Strong search filters” (ForumConstruire)
+
+Negative Drivers
+
+“Outdated ads still visible” (Reddit, CCM)
+
+“High fees for agents” (Bulle Immobilière)
+
+Representative Quotes
+
+“SeLoger is fine for research, but half the ads are no longer valid.” – Reddit, Sep 2025
+
+“Great filters compared to Leboncoin.” – ForumConstruire, Aug 2025
+
+🚀 Implementation punch-list for Replit
+
+Extend Evidence schema: add forum_thread type with { portal, forum, thread_url, sentiment, driver, quote, date }.
+
+Crawler integration: build light scrapers for target forums per country (seed list curated, e.g., FR 10–12 forums, UK 8–10, etc.).
+
+UI: in MEI tab → add “Community Voices” block below charts.
+
+Telemetry: log clicks on external forum links.
+
+Scoring: feed forum-derived drivers into PerceivedSentiment narrative (JSON + UI), not Modeled Score.
+
+Content policy: show only short, non-PII excerpts (≤25 words).

@@ -1,0 +1,221 @@
+1) Product Decision (summary)
+
+Free (Exec Snapshot) users may see their own portal’s five sub-scores (headline values only): LQI, MEI, DSHI, PFOS, TSQI.
+
+Drivers, evidence, comparisons, exports, alerts, cohort change remain locked.
+
+Competitor sub-scores are not visible to Free users anywhere (blurred/anonymized).
+
+Keep dual-layer naming (friendly label + acronym) and DSHI (not SEI).
+
+2) UX / UI Requirements
+2.1 Portal Overview (Free) – “Executive Snapshot”
+
+Show for the user’s claimed portal:
+
+Overall GPPI + percentile badge (e.g., “78th %tile vs UK”); tooltip: “Cohort = UK”.
+
+Five sub-score tiles (no drill-down):
+
+Label (Acronym): “Listing Quality (LQI)”
+
+Headline score: e.g., “72”
+
+Confidence badge: Low/Med/High (hover explains coverage, evidence freshness).
+
+No sparklines, no drivers list.
+
+Top 3 Strengths / Top 3 Gaps (generic labels; no driver numbers).
+
+News rail: 3 headlines (read-only).
+
+Action Cards: 1 visible; remaining cards blurred with upsell.
+
+Interactions
+
+Clicking any sub-score tile opens upsell modal:
+
+Header: “See what’s behind {{Label}} ({{Acronym}})”
+
+Body: “Unlock driver breakdowns and evidence for {{Label}} (e.g., freshness, duplication, image quality…).”
+
+CTA: Upgrade to Pro (from $12k/yr) and Talk to Sales
+
+2.2 Compare Studio (Free)
+
+Self + 1 blurred peer; no competitor sub-scores.
+
+Save/Export disabled; clicking → upsell.
+
+Attempt to add more peers → upsell.
+
+2.3 Explorer / Cards
+
+For Free: on the user’s own portal tile, show five sub-scores (headline only) & “Last refreshed”.
+
+Evidence text shows Evidence: n + lock icon if gated.
+
+Competitor tiles must not reveal sub-scores; keep anonymized/blurred.
+
+2.4 Copy (i18n keys)
+
+Sub-score tile title: {{friendlyLabel}} ({{acronym}})
+
+Percentile badge: {{percentile}}th %tile vs {{cohortLabel}}
+
+Tile tooltip (info icon): 1-liner from the friendly table (e.g., “How complete, fresh, and media-rich your listings are.”)
+
+Upsell headings:
+
+upsell.index.header: “See what’s behind {{label}} ({{acronym}})”
+
+upsell.index.body: “Unlock detailed drivers and evidence for {{label}}.”
+
+upsell.compare.header: “Benchmark Beyond Basics”
+
+upsell.evidence.header: “No Black Boxes”
+
+Price anchors: Pro “from $12k/yr”, Country “$30k–$60k/yr”, Regional “$75k–$150k+/yr”
+
+3) Plan & Fences Matrix (updated)
+Capability	Free (Exec Snapshot)	Pro (Single)	Pro+ (Country)	Regional/Global
+Overall GPPI + percentile (country)	✓	✓	✓	✓
+Sub-scores (headline) LQI/MEI/DSHI/PFOS/TSQI	✓ (self only)	✓	✓	✓
+Drivers per index (e.g., freshness, duplication, sentiment themes)	✗ (upsell)	✓	✓	✓
+Evidence Drawer	✗ (upsell)	✓	✓	✓
+Compare Studio	Preview (self + 1 blurred peer)	Self vs 3 named peers	All in country	Global cohorts
+Exports / Alerts	✗	CSV / Add-on	CSV; Alerts ✓	CSV + API; Alerts ✓
+Cohort switching	Country only	Limited	Country + Region	All
+
+Rule: Competitor sub-scores never shown to Free users.
+
+4) Data / API Changes
+4.1 Scores payload (unchanged keys; new visibility rules)
+
+For Free plan and own portal only, return headline sub-scores; omit drivers:
+
+GET /api/portal/{portalId}/overview
+{
+  "gppi": { "score": 72, "percentile": 78, "cohort": "UK", "confidence": "medium", "lastRefreshedAt": "2025-09-26T10:00Z" },
+  "subscores": {
+    "lqi": { "score": 72, "confidence": "medium" },
+    "mei": { "score": 58, "confidence": "low" },
+    "dshi": { "score": 81, "confidence": "high" },
+    "pfos": { "score": 65, "confidence": "medium" },
+    "tsqi": { "score": 60, "confidence": "medium" }
+  },
+  "highlights": {
+    "strengths": ["Listing Quality","Discoverability","Product & Features"],
+    "gaps": ["Market Experience","Listing freshness","Duplication"]
+  },
+  "news": [{ "title":"...", "url":"...", "publishedAt":"..." }]
+}
+
+
+For Free:
+
+Do not include per-index drivers objects.
+
+Do not include evidence lists.
+
+Competitors endpoint returns blurred/anonymized objects with no sub-scores.
+
+4.2 Drivers (paid only)
+GET /api/portal/{portalId}/index/{indexKey}/drivers
+{
+  "index": "lqi",
+  "drivers": [
+    { "name":"Freshness", "value":58, "trend":-2, "evidence_ids":["ev_…"] },
+    { "name":"Image Quality", "value":74, "trend":+4, "evidence_ids":["ev_…"] },
+    …
+  ]
+}
+
+
+Return only if plan ≥ Pro and portal is in scope (self or permitted competitor via plan).
+
+4.3 Evidence Drawer (paid only)
+
+GET /api/evidence?portalId=&index=&limit= → blocked for Free; returns 403 + upsell payload.
+
+4.4 Compare cohorts
+
+Free: GET /api/compare/peers?portalId= returns 1 anonymized peer stub without scores.
+
+Pro+: returns named peers with sub-scores and deltas.
+
+5) Telemetry (conversion signals)
+
+Send on every locked interaction (feature discovery):
+
+POST /api/telemetry/intent
+{ "user_id":"...", "plan":"free", "feature":"index_detail_locked", "context":"lqi", "ts":"..." }
+
+
+feature enums:
+
+index_detail_locked (clicked sub-score)
+
+evidence_click_free, compare_peer_locked, export_click_free, cohort_change_locked, news_show_more_free
+
+Use these to score high intent (≥3 gated clicks, or pricing modal opened, or return visit <48h).
+
+6) Design Details
+
+Sub-score tile content:
+
+Listing Quality (LQI)          [info-icon]
+72            [confidence: Medium]
+
+
+No sparklines or driver list in Free.
+
+Clicking tile → upsell modal (variant: index), with price anchor.
+
+Confidence badge: color-coded (Low = amber, Medium = blue, High = green), WCAG AA contrast.
+
+Percentile badge always shows cohort name (UK/Region/Global).
+
+7) QA Checklist
+
+ Free users see five sub-scores (headline only) for their own portal on Overview, with confidence badges & last refreshed.
+
+ Clicking any sub-score tile in Free opens upsell; no drivers/evidence leaks.
+
+ Competitor sub-scores are never visible to Free users (Explorer, Compare, Overview).
+
+ Compare (Free): self + 1 blurred peer; Save/Export disabled, upsell on click.
+
+ Cohort change is locked in Free; opens upsell.
+
+ Telemetry emitted for all gated clicks.
+
+ i18n copy uses friendly labels + acronyms (DSHI kept).
+
+8) Engineering Tasks
+
+Plan logic: allow /overview to return subscores (headline only) for Free (self portal), strip drivers and evidence.
+
+UI: render five sub-score tiles on Overview with label + acronym + confidence; clicking tile in Free → upsell.
+
+Competitor views: ensure no sub-scores appear for Free anywhere (Explorer/Compare).
+
+Uplift modals: add index variant copy + price anchors.
+
+Telemetry: wire index_detail_locked + other locked feature events.
+
+Percentile badge: include cohort label and tooltip everywhere.
+
+Confidence badge: add to sub-score tiles (server provides low|medium|high).
+
+9) Copy (examples)
+
+Tile tooltip (LQI): “How complete, fresh, and media-rich your listings are.”
+
+Upsell index modal:
+
+Header: “See what’s behind Listing Quality (LQI)”
+
+Body: “Unlock driver breakdowns and evidence for Listing Quality.”
+
+CTA: “Upgrade to Pro (from $12k/yr)” / “Talk to Sales”

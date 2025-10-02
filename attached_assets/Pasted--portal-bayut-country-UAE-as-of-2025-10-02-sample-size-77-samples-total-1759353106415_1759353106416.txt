@@ -1,0 +1,88 @@
+{
+"portal": "bayut",
+"country": "UAE",
+"as_of": "2025-10-02",
+"sample_size": 77,
+"samples": {
+"total_listings": 77,
+"photo_count_median": 13.0,
+"image_quality_mean": 73.9421,
+"brightness_mean": 57.4811,
+"pct_listings_watermarked": 0.9870,
+"pct_listings_with_privacy_exposure": 0.7532,
+"pct_listings_with_render": 0.6104,
+"core_room_coverage_share_4of4": 0.1299,
+"core_room_coverage_share_3plus": 0.7273,
+"pct_with_exterior": 0.9221,
+"pct_with_floorplan": null,
+"pct_with_vt360": null,
+"pct_with_video": null,
+"freshness_mean": 0.9602,
+"desc_word_count_median": 1336.0,
+"grammar_errors_mean": 1.3546,
+"dup_intra_rate_mean": null
+},
+"components": {
+"image_quality": 73.94,
+"image_diversity": 56.96,
+"watermark": 1.30,
+"privacy": 24.68,
+"render_labeling": 38.96,
+"exterior_mix": 92.21,
+"freshness": 96.02,
+"copy_quality": 86.45,
+"media_richness": null,
+"dup_intra": null
+},
+"lqi_overall": 63.9,
+"confidence": "Medium",
+"top_issues": [
+{
+"issue": "High watermark prevalence",
+"evidence": "98.7% of listings are watermarked.",
+"recommended_action": "Reduce or remove watermarks on images; limit to unobtrusive corner marks.",
+"estimated_uplift_points": 3.6,
+"assumptions": "Halved watermark_rate; component.watermark +49.3; weight=0.05."
+},
+{
+"issue": "Privacy exposures (faces/plates)",
+"evidence": "75.3% of listings show faces or license plates.",
+"recommended_action": "Enable automatic blurring of faces and license plates at upload.",
+"estimated_uplift_points": 3.3,
+"assumptions": "Set privacy_flag=false for all; component.privacy +75.3; weight=0.03."
+},
+{
+"issue": "Insufficient core room coverage",
+"evidence": "13.0% show all 4 rooms; 72.7% have ≥3.",
+"recommended_action": "Checklist on upload: include bedroom, bathroom, living room, and kitchen photos.",
+"estimated_uplift_points": 1.6,
+"assumptions": "Listings with <3 rooms raised to 3; component.image_diversity +3.6; weight=0.10."
+}
+],
+"meta": {
+"weights_used": {
+"image_quality": 0.15,
+"image_diversity": 0.10,
+"watermark": 0.05,
+"privacy": 0.03,
+"render_labeling": 0.06,
+"exterior_mix": 0.03,
+"freshness": 0.15,
+"copy_quality": 0.12
+},
+"weight_sum_used": 0.69,
+"missing_fields": [
+"dup_intra_rate",
+"crawl_date",
+"floorplan_present",
+"vt360_present",
+"video_present"
+],
+"notes": "country inferred from domain; as_of from processing_date; media fields and dup_intra missing.",
+"flags": [
+"excessive_watermark_prevalence",
+"privacy_exposure_high",
+"render_dependency_risk"
+]
+}
+}

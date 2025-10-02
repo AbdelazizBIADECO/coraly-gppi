@@ -1,0 +1,316 @@
+GPPI Monetization & Onboarding — PRD Deltas (for Replit)
+0) Plan model & gating
+
+Add
+
+Plan enum: free, pro_single, pro_country, regional_global.
+
+Session payload: user.plan, user.seats_used, user.seats_limit.
+
+Feature flags on server & client:
+
+features.news
+
+features.compare
+
+features.evidence
+
+cohort_scope (country_only, limited, country_region, all)
+
+refresh_cadence (none, monthly, weekly, daily)
+
+max_competitors (int)
+
+api_enabled (bool)
+
+Wrap routes with withPlanGate HOC / server guard:
+
+/compare, /evidence, /news/global, /exports, /api/*
+
+Acceptance
+
+Hitting a gated route with insufficient plan returns 403 + upsell payload.
+
+Session reflects seats and flags per plan on login.
+
+1) Pricing & plans service
+
+Add
+
+GET /api/plans → returns live plan matrix (copy + price anchors + flags).
+
+POST /api/billing/checkout?plan={id}&portal_id={id}
+
+Supports Stripe checkout and “request PO” (returns quote).
+
+Seat accounting:
+
+seats_limit: Pro=2, Country=5, Regional=10.
+
+POST /api/admin/plans/assign-seat increments seats if limit not reached.
+
+Acceptance
+
+Pricing widget modal consumes /api/plans.
+
+Checkout link opens Stripe or returns PO link; success updates user.plan.
+
+2) Cohort scope enforcement
+
+Change
+
+Free: cohort_scope = country_only.
+
+Pro: cohort_scope = limited (self + 3 peers in same country).
+
+Pro+: cohort_scope = country_region.
+
+Regional: cohort_scope = all.
+
+Acceptance
+
+Cohort selector disables unavailable cohorts (tooltip explains).
+
+Attempting to switch beyond scope triggers upsell modal.
+
+3) Compare Studio — preview & fences
+
+Change
+
+Free: render self + 1 blurred competitor card; hide deltas, show “blurred” driver rows.
+
+Pro: render self + up to 3 named competitors with driver deltas.
+
+Country: all country peers.
+
+Regional: global cohorts by cohort selector.
+
+Add
+
+max_competitors enforcement in API.
+
+Upsell modal copy on click actions from Free.
+
+Acceptance
+
+Free cannot see competitor identities (except “Competitor A – blurred”).
+
+Pro can add up to 3 peers; attempting 4th shows add-on modal.
+
+4) Evidence Drawer — preview & fences
+
+Change
+
+Free: show greyed evidence chips only (non-clickable).
+
+Paid: full evidence bundle (Lighthouse reports, screenshots, hashes).
+
+Add confidence badge (low/med/high) in paid views.
+
+Acceptance
+
+Clicking evidence in Free opens upsell modal “No Black Boxes”.
+
+Paid users can download CSV evidence bundle; Free cannot.
+
+5) News — portal rail vs global view
+
+Change
+
+Free: 3 latest portal-tagged headlines (read-only).
+
+Pro: full Per-portal News tab + topic filters.
+
+Country: News Overview filtered by country with “affects your portal” pill.
+
+Regional: global & regional news with saved views + alerts.
+
+Acceptance
+
+Free “Show more” triggers upsell.
+
+Alerts builder available starting Country; hidden in Free/Pro (unless add-on purchased).
+
+6) Action Cards — free vs paid
+
+Change
+
+Free: show 1 actionable card; 2–4 additional cards blurred.
+
+Paid: 3–5 actionable cards with effort/impact and evidence IDs.
+
+Acceptance
+
+Free user sees upsell when clicking a blurred card.
+
+Paid cards link to Evidence Drawer and “How to fix.”
+
+7) Welcome Banner & percentile badges
+
+Add/Change
+
+Welcome Banner includes: GPPI score, percentile badge (show cohort label), Top 3 strengths/gaps, 3 news headlines.
+
+Percentile tooltip: “78th %tile vs [Cohort].”
+
+Acceptance
+
+Cohort label in badge matches enforced scope.
+
+Top strengths/gaps reflect latest snapshot.
+
+8) Exports & API
+
+Change
+
+Free: no exports.
+
+Pro/Pro+: CSV bulk reports.
+
+Regional: CSV + API (usage-metered).
+
+GET /api/exports/:portal/:index checks plan.
+
+POST /api/keys to request API token (Regional only).
+
+Acceptance
+
+Export button hidden for Free, visible for paid; API settings tab only for Regional.
+
+9) Refresh cadence
+
+Change
+
+Free: none.
+
+Pro: monthly.
+
+Country: monthly/weekly.
+
+Regional: weekly/daily (configurable per index).
+
+Acceptance
+
+Background scheduler respects plan cadence; UI shows next refresh date accordingly.
+
+10) Telemetry for upsell
+
+Add
+
+POST /api/telemetry/intent on every fenced click:
+
+payload { user_id, plan, feature, context, ts }
+
+Dashboard (internal) to view funnels:
+
+Free→Pro rate, alert add-ons, refresh upgrades, cohort-switch attempts.
+
+Acceptance
+
+Events logged reliably; visible in internal admin.
+
+11) Paywall preview components (UI)
+
+Add
+
+BlurPreviewCard (with overlay CTA) for Compare.
+
+GreyChipList for Evidence preview.
+
+News preview component (headlines only).
+
+Standard UpsellModal with variant props:
+
+variant: compare|evidence|news|actioncards
+
+primaryCta, secondaryCta, copy
+
+Acceptance
+
+Components reused across surfaces; copy matches plan.
+
+12) Copy & price anchors
+
+Set
+
+Pro anchor: “Starting at $12k/yr”.
+
+Country anchor: “$30k–$60k/yr”.
+
+Regional anchor: “$75k–$150k+/yr”.
+
+Acceptance
+
+Anchors appear in upsell modals and /api/plans where enabled.
+
+13) Trial flow (optional flag)
+
+Add (feature flag)
+
+7-day trial (trial_enabled=true) for Pro features.
+
+trial_state: none|active|expired.
+
+On expiry → paywall reinstated; default plan suggestion = Country.
+
+Acceptance
+
+Trial activation adds temporary flags; expiry revokes them and shows “trial ended” upsell.
+
+14) Seats & roles
+
+Add
+
+seats_limit enforced per plan (2/5/10); admin can purchase extra seats.
+
+owner, member roles; owner manages plan & seats.
+
+Acceptance
+
+Invite flow blocks additional users beyond seat limit unless upgraded.
+
+15) Terminology alignment
+
+Change everywhere
+
+Use SEI (SEO Index) (retire DSHI).
+
+Indices list: LQI, MEI, SEI, PFOS, TSQI (consistent across UI/tooltips/reports).
+
+Acceptance
+
+No references to DSHI remain in UI, API, exports, or docs.
+
+16) QA scenarios (must pass)
+
+Free user:
+
+Sees Welcome Banner + 3 news; cannot change cohort; compare shows self+blur; evidence greyed; 1 action card only.
+
+Pro user:
+
+Compare self vs 3 peers; evidence opens; per-portal news; monthly refresh visible.
+
+Country user:
+
+Country-wide compare; News Overview by country with “affects your portal” pill; weekly refresh available.
+
+Regional user:
+
+Global cohorts; API key management; daily refresh option.
+
+All gated clicks produce telemetry + upsell.
+
+17) Migrations & seed
+
+Add
+
+Backfill plan flags for existing accounts (default to free).
+
+Seed /api/plans with 3 bundles + optional trial config.
+
+Add system copy for modals (i18n keys):
+
+upsell.compare.header, upsell.compare.body, …
+
+upsell.evidence.header, …

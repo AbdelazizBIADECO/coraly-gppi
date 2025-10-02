@@ -1,0 +1,153 @@
+EMI Dashboard (designer brief)
+Level 0 — EMI Overview (portal-level)
+
+Goal: show the whole experience at a glance, then let users drill into Consumers, Agents, Employees, Trust/Safety, Pricing, Brand.
+
+Top row
+
+EMI Score Ring: global_sentiment_score (e.g., 70.4) with last updated and “Methodology” popover. Bind from consolidator JSON.
+
+Subscore Cards (6): Product, Trust & Safety, Fraud/Scam Risk, Customer Service, Pricing Fairness, Brand Perception; show the raw number + a tiny “info” link to the exact rule from methodology (read-only).
+
+Evidence Drawer trigger: pinned on the right. Every metric block has a small “source” dot; clicking pushes the relevant evidence into the drawer.
+
+Middle row
+
+Consumers Snapshot
+
+iOS star & count, Android star & count (directly from inputs/links).
+
+Trustpilot star & n (and the EB-shrink note if present).
+
+“Why this matters” microcopy referencing the methodology rule.
+
+Agents Snapshot
+
+“Pricing terms at a glance” (chips: Credits expire, No refunds for Single-Use Premium, Opaque public pricing). Each chip opens the exact terms URL in the Evidence drawer.
+
+Employees Snapshot
+
+Glassdoor overall and sub-scores (bars) + CEO approval and Would-recommend.
+
+Bottom row
+
+Trust & Safety Panel
+
+Badges: Verified listings, DLD Trakheesi check, License verification link.
+
+“Recent complaints signal” banner when fraud complaints are present (uses the consolidated “Scam complaints persist” insight).
+
+Brand/Signals Panel
+
+Press badge for the $525m strategic investment (links to Reuters).
+
+Evidence Drawer (global): shows a scrollable list of the exact items (terms URLs, help center, Trustpilot page, app store pages) with the snippet you already captured in “Output 9 jsons” (refund_policies, sla_mentions, lead_quality_quotes, sources).
+
+Level 1 — Drilldown tabs
+1) Consumers
+
+App Store Cards (iOS / Android): star, count, direct link.
+
+Aggregator Card (Trustpilot): star + n; callout chip “EB-shrunk to mitigate small-n bias” (read-only note from methodology).
+
+Signals: “iOS App strength” and “Android UX gaps” insight tiles (confidence pill: High/Medium as provided).
+
+2) Agents
+
+Pricing Fairness: chips for “Credit expiry”, “Non-refundable premium”, “Opaque rate card” → each opens the exact terms snippet.
+
+Lead Quality/ROI: show verbatim quotes you captured (no paraphrase) and the SuperAgent responsiveness criteria reference.
+
+Support/SLA: show the help center link and the “no uptime guarantee / contact route” note.
+
+3) Employees
+
+Glassdoor Overview: overall 4.4, subscores, CEO approval 95%, would recommend 91% (PF snapshot).
+
+4) Trust & Safety
+
+Verification: DLD Trakheesi links (apply for permit, verify licenses) + PF guidance.
+
+Complaints signal: show that fraud complaints were observed in last 12 months (methodology text).
+
+5) Brand
+
+Press/Capital tile: Reuters link for the $525m round.
+
+Data bindings (no guesswork)
+
+Use the consolidator & outputs exactly as the source of truth:
+
+// Consolidator snapshot (PF example)
+{
+  marketplace: "Property Finder",
+  country: "UAE",
+  global_sentiment_score: 70.4,            // Overview score ring
+  subscores: {                             // 6 subscore cards
+    product_experience: 87.0,
+    // trust_and_safety, fraud_scam, customer_service, pricing_fairness, brand_perception
+  },
+  methodology: { scoring: {...}, notes: [...] } // “About” popover
+}
+
+
+// Inputs/evidence for drilldowns (selected)
+{
+  consumers: {
+    ios_app_url: "…", android_app_url: "…", trustpilot_url: "…",
+    // Star/counts are present in the methodology notes or RAWs
+  },
+  agents: {
+    terms_pf_flex: "…", terms_single_use_premium: "…", advertise_page: "…",
+    lead_quality_quotes: [...], refund_policies: [...], sla_mentions: [...]
+  },
+  trust_safety: {
+    help_center: "…", dld_permit: "…", dld_verify: "…",
+    scam_signal_text: "…"
+  },
+  employees: {
+    glassdoor: { overall: 4.4, subscores: {...}, ceo_approval: 95, would_recommend_pct: 91 }
+  },
+  brand: {
+    reuters_investment_url: "…"
+  }
+}
+
+
+Interaction patterns that fit your workflow
+
+Persona & Date filter (header): Filters change the snapshot set (do not synthesize time trends unless your JSON contains them).
+
+Evidence-first UX: Every card has a “source” dot → opens the Evidence Drawer with the exact URL/snippet from your JSON (no free text). This keeps the dashboard defensible. (All evidence objects and URLs live in Output 9 jsons.)
+
+No inferred KPIs: if a subscore is absent in the JSON, display an “N/A (not in data)” tag rather than calculating.
+
+Visual language (keeps parity with current UI)
+
+Cards with badges (Verified, Opaque pricing, Non-refundable, Help Center).
+
+Score ring (full/partial) + tiny footnote icon linking to the exact rule line in methodology.
+
+Three-column grid on desktop; Evidence Drawer fixed on the right (existing pattern).
+
+Why this is stronger
+
+It elevates agent-critical terms (expiry, no-refund) into first-class chips tied to the source documents—no speculation.
+
+It reconciles high mobile UX with low aggregator CSAT by explicitly showing both inputs and the shrinkage rule, sidestepping guessy narratives.
+
+It surfaces Trust & Safety levers (Trakheesi/verification) and fraud signal straight from your methodology and sources.
+
+It adds Employee context that supports execution capacity (4.4 overall, strong subscores).
+
+It gives one Brand signal (Reuters $525m) without drifting into PR.
+
+Hand-off checklist for your team
+
+Bind the Overview cards to global_sentiment_score and subscores.* from the Consolidator.
+
+Populate Consumers/Agents/Employees tabs strictly from the corresponding objects in Output 9 jsons; do not compute additional stats.
+
+Show methodology text in an “About EMI” modal (read-only).
+
+Evidence Drawer must render quote/policy/statement with the source_id → url mapping verbatim from your sources list.

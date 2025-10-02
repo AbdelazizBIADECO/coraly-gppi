@@ -1,0 +1,173 @@
+MEI = Market Experience Index (sentiment from Consumers, Agents, Employees). here’s the corrected spec, math, schema tweaks, and UI deltas.
+
+What changes (high level)
+
+Rename everywhere: Market Experience Index.
+
+Score = weighted sentiment from three cohorts (no media inputs in the score).
+
+Keep any “media” metrics out of MEI; they belong in LQI (quality/freshness) or a separate “Media Performance” card that doesn’t affect MEI.
+
+MEI formula (transparent & auditable)
+
+Let each cohort’s score be on 0–10:
+
+MEI = wC * Consumers + wA * Agents + wE * Employees
+
+
+Default weights: wC=.4, wA=.4, wE=.2 (editable for premium scenarios, but weights are stored with each snapshot).
+
+Cohort scoring
+Consumers (0–10)
+
+Inputs: iOS, Google Play, Trustpilot star ratings and review counts.
+
+to10(x/5) = x * 2
+C_iOS  = 2 * rating_iOS
+C_GP   = 2 * rating_GP
+C_TP   = 2 * rating_TP
+
+Consumers = weighted_mean([C_iOS, C_GP, C_TP], weights=[reviews_iOS, reviews_GP, reviews_TP])
+
+
+Add optional time-decay (last 180d) and Bayesian smoothing with a 4.2/5 prior and k=100 reviews to stabilize low-volume stores.
+
+Agents (0–10)
+
+Inputs you can support now:
+
+agent_csats (survey 0–10) or satisfaction (0–10)
+
+Optional ops proxies: response-SLA %, time-to-first-reply (TTFR minutes), lead acceptance %, churn % (normalized to 0–10 but do not overpower CSAT)
+
+Example normalization:
+
+sla_norm   = min(max((SLA% - 60)/40, 0), 1) * 10     // 60–100% → 0–10
+ttfr_norm  = clamp((60 - TTFR_min)/60, 0, 1) * 10    // 0–60 min → 10–0
+Agents = clamp(0.7*CSAT + 0.2*sla_norm + 0.1*ttfr_norm, 0, 10)
+
+
+Show sample size and last observed.
+
+Employees (0–10)
+
+Inputs: Glassdoor overall (0–5), plus sub-ratings.
+
+glassdoor10 = 2 * glassdoor5
+culture_avg = mean([workLife, culture, career, compensation])    // each 0–5 → *2 to 0–10
+Employees   = clamp(0.7*glassdoor10 + 0.3*(2*culture_avg5), 0, 10)
+
+Schema adjustments (keep backward compatible)
+
+In snapshots.mei change the meaning and move media out of the score:
+
+mei: jsonb("mei").$type<{
+  score: number;               // computed with weights below
+  percentile: number;
+  trend: number;
+  weights: { consumers: number; agents: number; employees: number }; // sums to 1
+
+  components: {
+    consumers: {
+      perceivedSentiment: number; // 0–10 (stored composite)
+      inputs: {
+        ios: number; android: number; trustpilot: number;       // 0–5 stars
+        counts?: { ios?: number; android?: number; trustpilot?: number };
+        lastObserved?: string;
+      };
+    };
+    agents: {
+      satisfaction: number;  // CSAT 0–10 (stored composite)
+      efficiency?: number;   // optional legacy field, not used in composite unless you map it
+      ops?: { responseSlaPct?: number; ttfReplyMin?: number; leadAcceptPct?: number; churnPct?: number };
+      sampleSize?: number;
+      lastObserved?: string;
+    };
+    employees: {
+      glassdoor: number;     // 0–5
+      satisfaction: number;  // 0–10 normalized composite you persist
+      culture?: { workLife?: number; culture?: number; career?: number; compensation?: number }; // 0–5
+      counts?: { reviews?: number };
+      lastObserved?: string;
+    };
+
+    // DEPRECATED for scoring — keep for display only (optional)
+    mediaSignals?: { imagesAvg?: number; videoPct?: number; tourPct?: number };
+  };
+
+  evidenceRefs?: string[];   // claimKeys per cohort/source
+  uncertainty?: string[];    // e.g., “Agent CSAT sample skewed to top 20 agencies”
+}>()
+
+
+Migration: no SQL change if you only expand the $type. If you already stored mediaUsage, keep it under components.mediaSignals and exclude from the score.
+
+UI deltas (what to change on your MEI screens)
+
+Header
+
+Title: Market Experience Index
+
+Badge under percentile: Weighted Score: Consumers 40% • Agents 40% • Employees 20%
+
+Remove any “Media Coverage Gap” badge (that belongs to LQI/Media).
+
+Top row cards
+
+Consumer Sentiment: show composite /10 with three store tiles below, each with star rating, review count, last observed, and an Evidence chip.
+
+Agent Satisfaction: composite /10 with SLA & TTFR micro-KPIs (gray if not connected) + sample size.
+
+Employee Satisfaction: Glassdoor 0–5 + sub-ratings bars (converted visually to /5). Include review count + last observed.
+
+Tabs
+
+Overview (keeps three cards + weights bar)
+
+Consumers (deep dive with time series & themes if available)
+
+Agents (deep dive with ops overlays)
+
+Employees (deep dive with culture sub-ratings)
+
+Remove “Media” tab from MEI; if you want a media section, put it under LQI or as a separate Media Performance page that doesn’t affect MEI.
+
+Recommendations (optional)
+
+Replace “Media enhancement” actions with experience actions:
+
+“Improve agent response SLA to ≥80% within 15m” (+0.3 MEI pts est)
+
+“Address top App Store complaint theme: ‘slow replies’” (+0.2)
+
+“Close Glassdoor ‘Career’ gap by +0.3” (+0.1)
+
+One-click “Create Action” → action_items with indexAffected="mei".
+
+Evidence & uncertainty
+
+Evidence chips on each cohort (App Store pages, internal SLA dashboard, Glassdoor URL).
+
+Uncertainty banner if any cohort has low review counts or stale dates.
+
+Scoring pipeline (so numbers won’t drift)
+
+Ingestion
+
+Pull star ratings + counts + dates from stores (or manual input).
+
+Pull agent CSAT (survey), SLA %, TTFR from ops system.
+
+Pull Glassdoor overall + subs + counts.
+
+Normalization
+
+Map all to 0–10 per rules above; apply Bayesian smoothing for consumers, min sample thresholds for agents/employees.
+
+Persist
+
+Save cohort composites (perceivedSentiment, satisfaction, satisfaction for employees), their raw inputs, weights, and the final mei.score.
+
+Display
+
+Render score & cohort cards; show small “last observed” and sample size.

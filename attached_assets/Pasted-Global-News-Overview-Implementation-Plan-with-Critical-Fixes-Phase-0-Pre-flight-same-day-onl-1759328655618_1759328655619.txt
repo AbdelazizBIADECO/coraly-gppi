@@ -1,0 +1,252 @@
+Global News Overview — Implementation Plan (with Critical Fixes)
+Phase 0 — Pre-flight (same day, only if blocking)
+
+Task 0.1: LSP diagnostics in server/routes.ts
+
+Run tsc --noEmit and fix type errors that break build or CI.
+
+If they’re warnings/non-blocking, defer to Phase 2.
+
+AC
+
+App builds successfully (tsc --noEmit passes).
+
+CI pipeline green.
+
+Phase 1 — Critical Fixes (Plan Gating & UX Clarity) — Ship first
+1. Plan Gating (Free vs Paid)
+
+Server
+
+Enforce plan rules in /api/news:
+
+Free (exec_snapshot/free): return max 3 items, no filters allowed. If query includes filters, respond 403 with upsell payload.
+
+Pro: allow topic & portal filters.
+
+Pro+: allow country + topic + portal filters.
+
+Regional/Global: allow region + country + topic + portal filters.
+
+Add plan_capability object in response for the client to show/hide controls:
+
+{ "capabilities": { "filters": ["topic","portal"], "limit": 3, "cohort": "country_only" } }
+
+
+Client
+
+If plan === free, render:
+
+The first 3 stories only
+
+A locked placeholder card (“Upgrade to view more stories and filters.”)
+
+Hide filters; clicking any filter opens upsell modal.
+
+For Pro/Pro+/Regional, show filters per capabilities.filters.
+
+AC
+
+Free users see exactly 3 headlines and no filters.
+
+Trying a filter in Free → upsell modal (see copy below).
+
+Paid users see only the filters allowed by their plan.
+
+2. Filters & Controls
+
+Client
+
+Filters toolbar honors capabilities.filters.
+
+If a disallowed filter is deep-linked (URL param), strip it and show toast: “Filter not available on your plan.”
+
+AC
+
+No disallowed filters appear for the current plan.
+
+Deep-linked, disallowed filters do not render (toast shown once).
+
+3. “Affects your portal” Indicator
+
+Server
+
+Extend /api/news to include affects_user_portal: boolean when the cluster mentions any tracked portals for the authenticated org:
+
+Derive from entity linking (brand/domain mention map) + the org’s tracked_portal_ids.
+
+Optional: include affected_portals: ["Property Finder UAE"] (plan-gated; show names only for paid plans).
+
+Client
+
+If affects_user_portal == true show a blue pill: “Affects your portal”.
+
+AC
+
+When a story references a tracked portal, the pill appears.
+
+For Free plans, pill text is generic (“Affects your portal”)—no portal names.
+
+4. Metadata & Tooltips (clarity)
+
+Breaking News card: tooltip “Count of stories tagged Breaking in the last 7 days.”
+
+Regional Activity card: tooltip “Stories in the selected time window by region.”
+
+Source chip (“3 sources”): on hover, show a popover listing the source names (no links in Free; links in paid).
+
+AC
+
+Tooltips render on hover/focus with accurate definitions.
+
+Source preview popover works and respects plan (links only for paid).
+
+5. Upsell Modals & Copy (i18n)
+
+Filters (Free)
+
+Header: “Unlock News Filters”
+
+Body: “Filter by topic, country, region, and portal to track what matters.”
+
+CTA: Upgrade to Pro+ (from $30k/yr) | See plans
+
+Show more (Free)
+
+Header: “See the Full Feed”
+
+Body: “View all stories and save views.”
+
+CTA: Upgrade to Pro | Talk to Sales
+
+Premium label
+
+Rename to “Subscriber-only source” | tooltip: “This article requires a subscription on the publisher’s site.”
+
+AC
+
+All new modals use i18n keys (no hard-coded strings).
+
+Copy reflects plan anchors ($12k/$30–60k/$75–150k+).
+
+6. Telemetry
+
+Emit events for:
+
+news_filter_locked (payload: {filter, plan})
+
+news_show_more_locked
+
+news_affects_portal_seen
+
+news_source_popover_opened
+
+Post to /api/telemetry/intent.
+
+AC
+
+Events fire reliably; contain user_id, plan, ts, campaign_id?.
+
+Phase 2 — Enhancements (Fast Follow)
+7. Saved Views (plan-gated)
+
+Pro+ and up: Save current filters as a named “Saved View” (e.g., “MENA Legal”).
+
+API: POST /api/news/saved-views, GET /api/news/saved-views.
+
+AC
+
+Users with sufficient plan can save/load views; Free sees upsell.
+
+8. Confidence & Sentiment cues
+
+Cluster-level chips:
+
+Confidence (Low/Med/High) based on source diversity & recency.
+
+Sentiment (Positive/Neutral/Negative) where classifier is enabled.
+
+AC
+
+Chips display accurately; no scoring impact elsewhere.
+
+9. Inline Sources & Multi-source expand
+
+Under each card title, show first source name; expand to show all with links.
+
+Free: show names but no links (lock icon).
+
+AC
+
+Expand works; Free shows names without links and a small lock.
+
+10. LSP diagnostics & refactors (if deferred)
+
+Clean up remaining server/routes.ts findings.
+
+Add unit tests for plan-gating middleware and /api/news.
+
+AC
+
+Lint & type-check clean; tests pass.
+
+API Contract (recap)
+GET /api/news?limit=&topic=&region=&country=&portal=
+
+Plan-aware response:
+
+{
+  "capabilities": { "filters": ["topic","portal"], "limit": 3 },
+  "summary": { "breaking_count": 2, "trending_topics": ["legal","regulation"], "regional_activity": [{"region":"MENA","count":2}] },
+  "items": [
+    {
+      "id":"n_123",
+      "title":"Property Finder Faces Regulatory Review…",
+      "summary":"…",
+      "published_at":"2025-09-28T08:00:00Z",
+      "region":"MENA",
+      "country":"AE",
+      "topics":["legal","regulation","competition"],
+      "is_breaking":true,
+      "sources_count":3,
+      "sources":[{"name":"Arabian Business","url":"…"}, …],  // URLs omitted in Free
+      "affects_user_portal": true,
+      "confidence":"high"   // optional, Phase 2
+    }
+  ]
+}
+
+
+Server rules:
+
+Enforce plan-based filters allowlist and limit.
+
+Remove sources[].url for Free (or include with lock flag).
+
+UI/Design Notes
+
+Keep existing card visual language.
+
+Add “Affects your portal” pill in a consistent position (top-right meta row).
+
+Replace “Premium” with “Subscriber-only source” chip + info tooltip.
+
+Free view: show a locked teaser card after the 3rd story with upgrade CTA.
+
+QA Checklist
+
+ Free users: 3 stories, no filters, “Show more” → upsell.
+
+ Pro/Pro+/Regional: only allowed filters appear; they work.
+
+ “Affects your portal” pill renders when applicable (names hidden for Free).
+
+ Breaking/Regional tooltips define time window.
+
+ Sources popover lists sources; Free cannot click links (lock shown).
+
+ Telemetry events fire for all gated interactions.
+
+ i18n keys present for all new copy.
+
+ (If applicable) LSP diagnostics resolved; tests pass.

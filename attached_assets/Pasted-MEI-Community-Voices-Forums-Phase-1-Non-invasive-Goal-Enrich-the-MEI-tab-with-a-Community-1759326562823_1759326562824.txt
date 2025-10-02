@@ -1,0 +1,204 @@
+MEI — Community Voices (Forums) | Phase 1 (Non-invasive)
+
+Goal: Enrich the MEI tab with a “Community Voices” section (top forums, themed drivers, quotes) that improves Perceived Sentiment narrative only.
+Critical constraint: Do not change the MEI Modeled Score formulas or weights. Forums do not feed numeric scoring in Phase 1.
+
+0) What to implement (direction)
+
+Schema: add forum_thread evidence type (+ light forum source registry).
+
+Ingestion: minimal scrapers for seed forums per country; extract portal mentions, short quotes, coarse sentiment.
+
+API: read-only endpoint(s) to fetch forum evidence by portal.
+
+UI: MEI tab → new “Community Voices” card under charts (top forums + Positive/Negative drivers + ≤25-word quotes + source links).
+
+Scoring: no change to Modeled MEI or any subscore math. Forums affect display narrative only and the Perceived Sentiment text.
+
+Confidence: compute a display-only confidence per forum cluster (used for sort order & badges) — it does not alter numerical scores.
+
+1) Guardrails (protect MEI math)
+
+Do not modify:
+
+Consumers: CGD_score, LIS_score, MEI Modeled
+
+Agents: ROI, PricingFairness, Support, MEI Modeled
+
+Employees: Culture, PayBenefits, GrowthStrategy, MEI Modeled
+
+Final weightings and regulatory adjustment
+
+Forums only enrich:
+
+components.consumers.PerceivedSentiment (textual narrative), and the UI “Community Voices” card.
+
+No new penalties/bonuses are applied to any numeric field in Phase 1.
+
+We will consider a Phase 2 experiment to optionally blend forum volume or driver consensus into Perceived Sentiment (display) — behind a feature flag — but not the Modeled Score.
+
+2) Data model deltas
+2.1 Evidence (new type)
+// evidence.forum_thread
+{
+  "id": "ev_forum_abc123",
+  "type": "forum_thread",
+  "portal": "SeLoger",
+  "country": "FR",
+  "forum_id": "fr_bulle_immobiliere",
+  "forum_name": "Bulle Immobilière",
+  "thread_url": "https://www.bulle-immobiliere.org/…",
+  "thread_title": "SeLoger vs Leboncoin pour la recherche",
+  "posted_at": "2025-09-15T10:14:00Z",
+  "last_active_at": "2025-09-18T18:21:00Z",
+  "quote": "SeLoger a de bons filtres mais trop d'annonces périmées.",
+  "sentiment": "negative",                       // "positive" | "neutral" | "negative"
+  "drivers": ["outdated_listings","filters"],   // controlled vocab
+  "activity": "high",                            // "low"|"medium"|"high" (site-level)
+  "confidence": 0.74,                            // display-only, not used in scoring
+  "lang": "fr"
+}
+
+2.2 Forum registry (seed list per country)
+// forums.fr.json (server-side registry)
+[
+  {
+    "id":"fr_bulle_immobiliere",
+    "name":"Bulle Immobilière",
+    "base_url":"https://www.bulle-immobiliere.org",
+    "topic":"Real estate market",
+    "audience":"Investors, buyers",
+    "activity":"high",
+    "country":"FR",
+    "allowed":true
+  },
+  …
+]
+
+
+Keep registry in config; scrapers reference it. We can expand to UK/ES/DE/US later.
+
+3) Ingestion & heuristics
+
+Scrapers (lightweight):
+
+Fetch thread index pages (robots-respecting), capture thread titles/links/dates.
+
+Filter threads where title or recent posts mention a portal brand (case-insensitive, locale variations).
+
+Extract ≤ 25 words quotes (first clear sentence with a portal mention or driver keyword).
+
+Sentiment: rule-first + shallow model fallback:
+
+Map to positive|neutral|negative using lexicon & negation (locale-aware).
+
+Drivers (controlled vocab, examples):
+
+Consumers: outdated_listings, duplicate_ads, bait_pricing, filters, app_performance, ad_intrusiveness, coverage, photos_quality, scam_reports.
+
+Agents: (future) pricing_fairness, lead_quality, support.
+
+Confidence (display-only):
+
+confidence = normalize( w1*site_activity + w2*recent_mentions + w3*quote_relevance )
+
+
+where site_activity is pulled from registry; recent_mentions = #mentions last 90 days; quote_relevance = brand proximity.
+
+Important: No forum-derived numbers are written into MEI modeled scores.
+
+4) API (read)
+
+GET /api/mei/forums?portalId=&country=&limit=5
+
+Returns top forums by confidence + recency, deduped by forum site.
+
+GET /api/mei/forums/drivers?portalId=&window=90d
+
+Returns top positive drivers (2) and top negative drivers (2) with counts (display only).
+
+Example response
+
+{
+  "portal":"SeLoger",
+  "country":"FR",
+  "forums":[
+    {
+      "forum_id":"fr_bulle_immobiliere",
+      "forum_name":"Bulle Immobilière",
+      "thread_url":"https://…",
+      "sentiment":"negative",
+      "drivers":["outdated_listings","filters"],
+      "quote":"SeLoger a de bons filtres mais trop d'annonces périmées.",
+      "posted_at":"2025-09-15",
+      "confidence":0.74
+    },
+    …
+  ],
+  "drivers": {
+    "positive": [{"driver":"filters","count":12},{"driver":"coverage","count":9}],
+    "negative": [{"driver":"outdated_listings","count":15},{"driver":"duplicate_ads","count":8}]
+  }
+}
+
+5) UI — MEI Tab
+
+Placement: Under existing MEI charts, add Community Voices card.
+
+Layout:
+
+Top Forums (3–5) list:
+
+Forum name (link icon), mini site badge (FR flag), confidence chip.
+
+1 short quote (≤25 words) with date.
+
+Drivers (two columns):
+
+Positive (top 2) with counts.
+
+Negative (top 2) with counts.
+
+Info note: “Community forums are qualitative sources used to enrich Perceived Sentiment. They do not affect the MEI Modeled Score.”
+
+Gating
+
+Remains visible to paid plans (Pro and above).
+
+If we want a teaser for Free, show 1 forum (no drivers), with upsell CTA; otherwise hide for Free.
+
+6) Privacy, safety, moderation
+
+Quotes must be ≤ 25 words, omit PII, and link to the source thread.
+
+If a forum is behind login/paywall, exclude.
+
+Respect robots.txt; crawl with politeness and throttling.
+
+Include a server-side allowlist (registry) to avoid scraping random/unsafe sites.
+
+7) Telemetry
+
+forum_link_click, forum_expand, mei_drivers_view with { portalId, country, plan, campaign_id?, ts }.
+
+8) Feature flags & rollout
+
+features.mei_forums (default: true in staging, gradual in prod).
+
+Country toggles: start with FR; add UK/ES/DE/US gradually.
+
+Plan gating: Pro+ by default; set to Pro in campaigns if needed.
+
+9) Acceptance Criteria
+
+✅ No changes to MEI Modeled Score payloads or calculations.
+
+✅ MEI tab shows Community Voices with top forums, 2×positive + 2×negative drivers, quotes (≤25 words), source links.
+
+✅ Confidence chips display but do not influence numeric scores.
+
+✅ Telemetry fires on forum link clicks and drivers view.
+
+✅ Free plan either sees nothing or 1-forum teaser (configurable); paid plans see full card.
+
+✅ All content adheres to robots, public web, and non-PII constraints.

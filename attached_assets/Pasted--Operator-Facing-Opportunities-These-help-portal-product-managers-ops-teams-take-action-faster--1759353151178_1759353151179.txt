@@ -1,0 +1,123 @@
+🔎 Operator-Facing Opportunities
+
+These help portal product managers & ops teams take action faster:
+
+Confidence Breakdown (why High/Medium/Low?)
+
+Currently: just “confidence: Medium”.
+
+Opportunity: show why in a mini-tooltip → “77 listings analyzed, 30% media fields missing → Medium confidence.”
+
+Value: makes the badge explainable; reduces doubt.
+
+Coverage Progress Indicators
+
+Show how far they are from industry norms.
+
+Eg: “0% listings with floorplans (market avg: 35%).”
+
+Value: contextualizes weaknesses.
+
+Benchmark Lines in Driver Bars
+
+Add cohort median as a faint line in driver charts (image quality, privacy, etc).
+
+Value: easier to see whether “74” is actually good or bad in context.
+
+Quick Win Tags
+
+Label top issues as “Quick Fix” vs “Structural.”
+
+Eg: “Auto-blur faces (quick win)” vs “Increase exterior coverage (structural).”
+
+Value: guides prioritization for lean teams.
+
+Trend Sparkline per Component
+
+Eg: Privacy score trend over last 3 snapshots.
+
+Value: shows whether issues are improving or deteriorating.
+
+💹 Investor-Facing Opportunities
+
+These appeal to analysts and execs:
+
+Cohort Rank Position
+
+Show “Rank #8 of 25 portals in UAE.”
+
+Value: makes the percentile more tangible.
+
+Risk Drill-Down Links
+
+In Investor Risk Assessment, allow clicking “Regulatory Risk” to jump to relevant news items & forum complaints.
+
+Value: ties qualitative sources to quantitative risk.
+
+Valuation Proxy Explainers
+
+Show how valuation multiple proxy was derived (cohort median × percentile).
+
+Value: increases trust with investors.
+
+💰 Cross-Sell & Monetization Opportunities
+
+These drive upgrades:
+
+Locked Component Previews
+
+For Free users, show blurred driver bars with labels (“Media Richness (locked)”).
+
+Value: teases what’s behind Pro+.
+
+Show Cohort Benchmark Cards
+
+Eg: “Market Median LQI: 72 vs Your LQI: 66 (Upgrade to see leaders).”
+
+Value: strong upsell moment.
+
+Action Card ROI Estimation
+
+Add “Potential uplift: +3 pts → +4% conversion (est.)” next to recommended actions.
+
+Value: quantifies impact; easier to justify upgrade.
+
+Saved Views / Alerts (teasers)
+
+In Global News or Compare Studio, show “Save this view (Pro feature)” or “Get alerts (Upgrade).”
+
+Value: hooks power users.
+
+🧭 UX / Communication Opportunities
+
+“Explain my Score” Modal
+
+Shows how LQI_overall was computed (weights + components).
+
+Already in meta.weights_used → just render in UI.
+
+Value: transparency builds trust.
+
+“What Changed Since Last Month” Panel
+
+Highlight biggest component shifts.
+
+Eg: “Privacy ↓10 pts due to surge in face detections.”
+
+Value: operators love deltas, not just static numbers.
+
+Confidence Alerts in Portfolios
+
+Show “2 of 5 portals in this portfolio are Low Confidence due to small sample sizes.”
+
+Value: helps investors know where data is weaker.
+
+✅ Summary of Missed Opportunities
+
+Transparency: confidence breakdown, methodology modal.
+
+Context: cohort medians, rank positions, benchmarks.
+
+Prioritization: quick win tags, ROI on action cards, trend sparklines.
+
+Upsell: blurred previews, cohort leaderboards, alerts/save views.

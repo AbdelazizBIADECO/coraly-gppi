@@ -1,0 +1,356 @@
+Coraly GPPI – Executive Scorecard & Dashboard Polishing
+
+Scope: Hub, Explorer, Portfolios, Compare Studio (plus cross-screen patterns & gating)
+Version: v1.0 (Executive Scorecard launch)
+Owner: Product (GPPI)
+Date: [Insert]
+
+A. Global Decisions (apply everywhere)
+
+Keep DSHI (do NOT rename to SEI)
+
+Full name: Discoverability & SEO Health Index.
+
+Display in UI as: Discoverability (DSHI).
+
+Rationale: Extensible later to app stores / AI surfaces; backward-compatible with the GPPI method.
+
+Executive-friendly labels + acronyms (dual-layer naming)
+Use friendly label as the primary text, acronym as subtext; add a 1-line tooltip.
+
+Primary label	Subtext	Tooltip (1 line)
+Listing Quality	(LQI)	“How complete, fresh, and media-rich your listings are.”
+Market Experience	(MEI)	“How consumers, agents, and employees feel about your portal.”
+Discoverability	(DSHI)	“Your SEO visibility, crawl health, structured data, and ease of being found.”
+Product & Features	(PFOS)	“How strong your portal’s features are for users and monetization.”
+Technology & Performance	(TSQI)	“Your platform’s speed, security, and engineering maturity.”
+
+Remove Persona selector
+
+The persona toggle in the global header (e.g., “PE Investor”) was for testing only—remove from production.
+
+If persona views are needed later, expose as a filter or separate view; not a persistent header control.
+
+B. Cross-Screen Requirements (All Screens)
+B1. Alignment (keep as-is)
+
+Left nav: Hub, Explorer, Portfolios, Compare Studio, Benchmarks, Global News; Admin: Alerts, Settings.
+
+Date range & Filters appear in the header as today.
+
+Upsell pattern in Explorer (locked competitor cards) stays.
+
+B2. Fixes (implement)
+
+Percentile cohort clarity
+
+Badge text must include cohort, e.g., “78th %tile vs UK”.
+
+Tooltip: “Cohort = [Country|Region|Global]” (server provides the label).
+
+Evidence language
+
+Replace Evidence Count 0 · Pro with two elements:
+
+Text: “Evidence: 0”
+
+A lock glyph if Evidence Drawer is not available in the current plan.
+
+Export/Save gating
+
+If <2 portals selected: disable Save/Export with tooltip “Select 2+ portals to compare.”
+
+If plan == Free: clicking Save/Export triggers upsell modal.
+
+Action Cards free fence
+
+Free users see 1 actionable card visible, additional (2–4) cards are blurred with upsell.
+
+B3. Add (global)
+
+Confidence badge for every score (Low/Med/High). Tooltip explains basis: coverage %, sample size, evidence freshness.
+
+Last refreshed timestamp on every entity card; if plan cadence applies, also show Next refresh.
+
+Upgrade CTA in the top-right (Free/Pro only): “Unlock full benchmarking”.
+
+Telemetry for all fenced clicks → POST /api/telemetry/intent with payload { user_id, plan, feature, context, ts }.
+
+C. Screen-by-Screen Specifications
+C1. Portal Hub (Dashboard → Hub)
+
+Current elements
+
+“My Portal” card with GPPI, percentile, last scan, View Details.
+
+“Portfolio Summary” (counts).
+
+“Global GPPI Trend” (value, delta vs market median).
+
+Tab strip: Recent Analyses / Alerts & Deltas / Quick Compare / Top Movements.
+
+Recent Analyses card: GPPI value + Evidence count.
+
+Implement changes
+
+Percentile: change “vs market” to “vs [Cohort] market”; tooltip “Percentile cohort = [X]”.
+
+Evidence count color: do not show green when count = 0; use neutral grey. Green only if count > 0.
+
+“View Details” must deep-link to Portal Profile (same portal) with index tabs and Evidence Drawer.
+
+Tabs:
+
+Quick Compare → open Compare Studio pre-filled with the portal and suggested peers (by cohort).
+
+Alerts & Deltas → show last 30 days of material score changes, with links to evidence.
+
+Add CTA (Free/Pro): “Unlock Global Cohorts”.
+
+Nice-to-have
+
+Confidence badge next to GPPI on “My Portal”.
+
+“Next refresh: [date]” if cadence exists for the user’s plan.
+
+C2. Explorer (Dashboard → Explorer)
+
+Current elements
+
+Search, Sort, Filters; portal tiles.
+
+First tile shows “Bayut UAE”, Last Updated Today, Evidence 0, View Portal. Two competitor tiles locked with “Unlock Competitor Details.”
+
+Implement changes
+
+Evidence: Evidence: n + lock icon (if Evidence Drawer locked by plan).
+
+Unlock copy: modal includes anchor “Pro starts at $12k/yr”.
+
+Last Updated: add tooltip “as of [ISO date time]; vantage: [region]”.
+
+Sorting: add “Sort by Last Updated” and “Sort by GPPI”.
+
+Empty state: provide actions—Reset filters / Explore popular portals.
+
+Nice-to-have
+
+Chip badges for Country & Vertical (e.g., “AE · Residential”).
+
+Hover quick-peek (if Evidence > 0): show last 3 evidence types (headers, lighthouse, reviews).
+
+C3. Portfolio Management (Dashboard → Portfolios)
+
+Current elements
+
+KPI tiles (Total Portfolios, Portals Tracked, Brands, Listings Monitored).
+
+Portfolio card with label “UAE Real Estate Portfolio”, persona tag, counts, and index badges LQI/MEI/DSHI/PFOS, plus View Details / Analyze.
+
+Implement changes
+
+Labels: keep DSHI (not SEI), but apply dual-layer naming to all badges:
+
+e.g., Discoverability (DSHI) under the score label.
+
+Index math tooltip: on each portfolio index badge: “Weighted average across tracked portals (weight by [listings|snapshots] — see Methods). Coverage: [x%].”
+
+Analyze: opens Compare Studio pre-filtered with the portfolio’s portals.
+
+Brands → rename to “Brands Tracked”.
+
+Listings Monitored → tooltip “Active listings as of [date]; source: snapshots.”
+
+Nice-to-have
+
+Delta chevrons (↑/↓) under each index badge vs prior month.
+
+C4. Compare Studio (Dashboard → Compare Studio)
+
+Current elements
+
+Header “Portal Comparison”, portal/group selector, Save and Export buttons, empty state.
+
+Implement changes
+
+Disable Save/Export until ≥2 portals are selected (tooltip).
+
+Plan fences:
+
+Free → self + 1 blurred peer preview only; show a locked banner across the chart panel.
+
+Pro → allow up to 3 named competitors. Attempt to add 4th → show add-on modal (“Add 3 more competitors with Pro add-on”).
+
+Group/Segment selector: list saved cohorts (e.g., “UAE Residential”); selecting a cohort loads portals and active filters.
+
+Empty state actions:
+
+“Add from Portfolio”
+
+“Add top peers in [Cohort]”
+
+“Load a saved compare”.
+
+Nice-to-have
+
+Save creates a named preset; toast: “Saved to Compare presets”.
+
+“Methodology” link near header explaining compare math, deltas, percentiles (links to Methods vX.Y).
+
+D. Executive Scorecard (Free) – Content & Fences
+
+When users verify email (e.g., PPW QR flow), serve a personalized Executive Scorecard:
+
+Sections (visible for Free)
+
+Header: “Welcome, [Portal Name] — Executive Snapshot (Free)”.
+
+GPPI score + percentile (country cohort).
+
+Top 3 strengths / Top 3 gaps (friendly labels + acronyms).
+
+News rail: latest 3 headlines tagged to portal.
+
+Compare preview: self visible + 1 blurred competitor card.
+
+Evidence Drawer: greyed chips (upsell).
+
+Action Cards: 1 visible, 2–4 blurred.
+
+CTAs: “Unlock full benchmarking” (Pro) · “Book an analyst” (sales).
+
+Gating
+
+Cohort locked to Country (tooltip explains); changing cohort opens upsell.
+
+Exports/Save = upsell.
+
+Evidence/News full feed = upsell.
+
+Telemetry for all gated clicks.
+
+E. Copy & i18n Keys (ready-to-use)
+
+Percentile badge
+
+Text: {{percentile}}th %tile vs {{cohortLabel}}
+
+Tooltip: Cohort = {{cohortLabel}}
+
+Evidence display
+
+Evidence: {{count}} + lock icon (if locked)
+
+Compare empty
+
+“Select 2+ portals to compare (Free preview shows 1 peer blurred).”
+
+Locked competitor tile
+
+Title: “Unlock competitor details”
+
+Body: “Compare named peers with Pro (from $12k/yr).”
+
+Primary CTA: “Unlock Pro”
+
+Evidence upsell modal
+
+Header: “No Black Boxes”
+
+Body: “See Lighthouse runs, screenshots, and chain-of-custody hashes. Included in Pro.”
+
+CTA: “Upgrade to Pro”
+
+News upsell modal
+
+Header: “Stay Ahead of Market Moves”
+
+Body: “Full feed, filters, and alerts are part of Pro plans.”
+
+CTA: “Unlock News Feed”
+
+F. API / Data Contracts
+
+/api/telemetry/intent (POST)
+
+Body: { user_id, plan, feature, context, ts }
+
+feature enums: export_click, compare_add_peer_4, evidence_click_free, news_show_more_free, cohort_change_locked.
+
+Evidence counts
+
+Provide integer count per portal; Evidence Drawer availability derived from plan flags.
+
+Scores payload
+
+Include { score, percentile, cohortLabel, confidence: "low|medium|high", lastRefreshedAt, nextRefreshAt? } for GPPI and each sub-index.
+
+Compare cohort defaults
+
+Endpoint returns recommended peers for the portal’s Country cohort.
+
+G. QA Checklist
+
+ All percentile badges include cohort name and tooltip.
+
+ Friendly label + acronym shown on every index badge; tooltips present.
+
+ Persona selector removed from header.
+
+ Evidence counts display correctly with lock icon when gated.
+
+ Save/Export disabled when <2 portals; upsell for Free plan.
+
+ Free compare shows 1 blurred peer; Pro enforces 3-peer cap; overflow opens add-on modal.
+
+ Executive Scorecard free view shows 1 Action Card visible; others blurred.
+
+ Last refreshed + next refresh (when applicable) visible on cards.
+
+ Confidence badges visible with hover reasons.
+
+ Telemetry emitted on all gated interactions.
+
+H. Engineering Punch-List (high-signal tickets)
+
+Replace raw acronyms with dual-layer labels; add tooltips.
+
+Remove Persona selector from header.
+
+Percentile cohort badge everywhere a percentile renders.
+
+Evidence count + lock separation; remove “Evidence Count 0 · Pro”.
+
+Compare Studio: disable Save/Export <2 portals; plan fences; overflow add-on modal.
+
+Explorer: sorting by Last Updated and GPPI; last-updated tooltip with ISO timestamp (+ vantage).
+
+Cards: Last refreshed + Next refresh; confidence badges.
+
+Executive Scorecard page: assemble the Free snapshot structure & gates.
+
+Telemetry endpoint and hooks for all fenced interactions.
+
+i18n keys for all new copy above (avoid hard-coding).
+
+I. Design Notes
+
+Use existing shadcn/ui components and lock styles for blurred/locked cards.
+
+Acronym subtext should be lighter grey (e.g., text-muted-foreground) below the friendly label.
+
+Confidence badge colors:
+
+Low = amber; Medium = blue; High = green (WCAG AA contrast).
+
+Lock icon aligns right in the card header section, not inline with the count text.
+
+J. Non-Functional
+
+Performance: TTI < 2.5s; Evidence preview loads in < 1.5s with cached JSON.
+
+Accessibility: Tooltips & icons keyboard-navigable; alt text for icons; aria-labels for locks.
+
+Security: All evidence is from public sources only; no PII surfaced.
+
+Observability: Log upsell interactions to telemetry; basic dashboard for counts (optional).

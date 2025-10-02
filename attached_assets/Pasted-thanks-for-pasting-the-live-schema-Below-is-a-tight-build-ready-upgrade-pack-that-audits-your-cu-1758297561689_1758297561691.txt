@@ -1,0 +1,299 @@
+thanks for pasting the live schema. Below is a tight, build-ready upgrade pack that:
+
+audits your current DB against the marketplace JSON you shared earlier,
+
+adds the missing insight surfaces (liquidity, mortgage attach, TAM model, compliance, benchmarks),
+
+wires them to your existing evidences table (no duplication),
+
+stays backwards-compatible (additive jsonb columns; no breaking changes),
+
+includes Drizzle migrations, schema.ts updates, Zod insert types, and a ready payload.
+
+1) Coverage audit (what you have vs. what you want)
+Domain	In your DB now	Needed for investor/operator depth
+Identity, ownership, employees, funding, business model	✅ marketplace_profiles covers these	Keep as-is
+Evidence store with provenance & verification	✅ evidences (great)	Keep; add soft FK from profiles to claim keys where helpful
+Risk dashboard	✅ risk_assessments	Keep; add pointers to specific evidence rows for each risk
+Liquidity, trust ops, attach rates	❌	Add insights jsonb (response SLA, duplicate rate, de-list time, mortgage attach, lead quality, area stats)
+TAM/SAM assumptions & sensitivity	❌	Add insights.tamModel (agencies, adoption, share, ARPU range) in addition to legacy businessModel.tam
+Benchmarks / peers	❌	Add insights.benchmarks.peers[]
+Compliance posture (PDPL, permits, policy links)	❌	Add compliance jsonb
+Evidence links in the profile record	❌	Add evidenceRefs jsonb (list of evidence claimKeys used on the page)
+Uncertainty queue (verify items)	❌	Add uncertainty jsonb (strings); you already store verification on evidences, but this list powers the UI banner
+2) Drizzle migration (additive; safe to run today)
+
+Create a migration file, e.g. drizzle/0020_marketplace_depth.ts.
+
+import { sql } from "drizzle-orm";
+
+export async function up(db: any) {
+  await db.execute(sql`
+    ALTER TABLE "marketplace_profiles"
+      ADD COLUMN IF NOT EXISTS "product_technology" jsonb,
+      ADD COLUMN IF NOT EXISTS "traction" jsonb,
+      ADD COLUMN IF NOT EXISTS "risks_detail" jsonb,        -- keep 'risk_assessments' table; this is narrative
+      ADD COLUMN IF NOT EXISTS "opportunities_detail" jsonb,
+      ADD COLUMN IF NOT EXISTS "investment_fit" jsonb,
+      ADD COLUMN IF NOT EXISTS "compliance" jsonb,
+      ADD COLUMN IF NOT EXISTS "insights" jsonb,
+      ADD COLUMN IF NOT EXISTS "evidence_refs" jsonb,
+      ADD COLUMN IF NOT EXISTS "uncertainty" jsonb;
+  `);
+
+  -- helpful indices for JSONB lookups (optional)
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_marketplace_profiles_insights ON "marketplace_profiles" USING GIN ("insights");`);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_marketplace_profiles_compliance ON "marketplace_profiles" USING GIN ("compliance");`);
+}
+
+export async function down(db: any) {
+  await db.execute(sql`
+    ALTER TABLE "marketplace_profiles"
+      DROP COLUMN IF EXISTS "product_technology",
+      DROP COLUMN IF EXISTS "traction",
+      DROP COLUMN IF EXISTS "risks_detail",
+      DROP COLUMN IF EXISTS "opportunities_detail",
+      DROP COLUMN IF EXISTS "investment_fit",
+      DROP COLUMN IF EXISTS "compliance",
+      DROP COLUMN IF EXISTS "insights",
+      DROP COLUMN IF EXISTS "evidence_refs",
+      DROP COLUMN IF EXISTS "uncertainty";
+  `);
+}
+
+3) shared/schema.ts — extend marketplace_profiles (no breaking changes)
+export const marketplaceProfiles = pgTable("marketplace_profiles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  portalId: varchar("portal_id").references(() => portals.id),
+
+  // existing
+  generalInfo: jsonb("general_info").$type<{
+    name: string; logo: string; country: string;
+    domains: string[]; languages: string[]; yearFounded: number;
+    hqAddress?: string;
+  }>(),
+  ownership: jsonb("ownership").$type<{
+    parentGroup?: string; subsidiaries: string[]; mergers: string[];
+  }>(),
+  employees: jsonb("employees").$type<{
+    size: string; glassdoorScore: number; cultureRatings: { [k: string]: number };
+    reviewCount?: number; lastUpdated?: string;
+  }>(),
+  funding: jsonb("funding").$type<{
+    stage: string; raisedToDate: number;
+    lastRound: { date: string; amount: number; investors: string[] };
+    valuation: number; rounds?: { date: string; investor: string; amount: number; notes?: string }[];
+  }>(),
+  businessModel: jsonb("business_model").$type<{
+    monetization: string[]; tam: number; geography: string[]; brandPerception: string;
+    arpuEstimateUsd?: number; sam?: number; assumptionNotes?: string;
+  }>(),
+
+  // NEW optional blocks (all jsonb)
+  productTechnology: jsonb("product_technology").$type<{
+    featureSetSummary: string[];
+    techStack?: { frontend?: string; backend?: string; infra?: string; aiMlUsage?: string[] };
+    performance?: { androidInstalls?: string|number; webVisitsMonthly?: number; pagesPerVisit?: number; bounceRate?: number; lastObserved?: string };
+  }>(),
+  traction: jsonb("traction").$type<{
+    sessions?: number; monthlyUsers?: number | null; vendorOrListingCount?: number;
+    engagement?: { retentionRate?: number | null; usageFrequency?: number | null };
+  }>(),
+  risksDetail: jsonb("risks_detail").$type<{
+    regulatory: string[]; technical: string[]; competitive: string[]; dependencies: string[];
+  }>(),
+  opportunitiesDetail: jsonb("opportunities_detail").$type<{
+    growthLevers: string[]; featureWhiteSpaces: string[]; moats: string[];
+  }>(),
+  investmentFit: jsonb("investment_fit").$type<{
+    stage: string; valuationReasonableness?: string; expectedReturnFactors: string[]; keyMilestones: string[];
+  }>(),
+  compliance: jsonb("compliance").$type<{
+    pdplStatus?: string; advertisingPermitIntegration?: string; policyLinks?: string[];
+  }>(),
+  insights: jsonb("insights").$type<{
+    liquidity?: {
+      responseSlaPct?: number; duplicateRate?: number; deListTimeDays?: number;
+      listingsByArea?: { area: string; listings?: number; impressions?: number }[];
+    };
+    leadQuality?: { qualifiedRatio?: number; brokerAcceptRate?: number };
+    mortgageAttach?: { preapprovalRate?: number; lendersIntegrated?: number; tatHours?: number };
+    tamModel?: { agenciesTotal?: number; adoptionPct?: number; pfSharePct?: number; arpuRange?: [number, number] };
+    benchmarks?: { peers?: { name: string; traffic?: number|null; proxyArpu?: number|null; notes?: string|null }[] };
+  }>(),
+  evidenceRefs: jsonb("evidence_refs").$type<string[] | undefined>(), // claimKey[] from 'evidences'
+  uncertainty: jsonb("uncertainty").$type<string[] | undefined>(),
+});
+
+
+Notes
+• We keep your existing risk_assessments table for numeric scores, and use risks_detail for narrative bullets.
+• evidenceRefs lets the Marketplace Profile link to rows in evidences by claimKey (no FK needed).
+• uncertainty drives the “Verify N items” banner in the UI.
+
+4) Zod insert schema (strengthened but permissive for partials)
+const EvidenceRef = z.string(); // claimKey
+
+export const insertMarketplaceProfileSchema = createInsertSchema(marketplaceProfiles).omit({
+  id: true,
+}).extend({
+  evidenceRefs: z.array(EvidenceRef).optional().default([]),
+  uncertainty: z.array(z.string()).optional().default([]),
+});
+
+
+Keep using your existing insertEvidenceSchema for provenance. Your page can now hydrate Evidence chips by fetching evidences for those claimKeys.
+
+5) Example payload (Property Finder) — ready to insert
+const pf: InsertMarketplaceProfile = {
+  portalId: "<pf-portal-id>",
+  generalInfo: {
+    name: "Property Finder Group",
+    logo: "/logos/pf.svg",
+    country: "United Arab Emirates",
+    domains: ["propertyfinder.ae","propertyfinder.com","propertyfinder.sa","propertyfinder.qa","propertyfinder.bh","propertyfinder.eg"],
+    languages: ["English","Arabic"],
+    yearFounded: 2005,
+    hqAddress: "Shatha Tower, Dubai Media City, Dubai, UAE"
+  },
+  ownership: {
+    parentGroup: "Property Finder Holdings",
+    subsidiaries: [
+      "MF Mortgage Broker LLC (Mortgage Finder)",
+      "PFQ Property Finder LLC (Qatar)",
+      "PFB Bahrain W.L.L",
+      "Property Finder Real Estate Company",
+      "Property Finder Egypt LLC"
+    ],
+    mergers: ["Zingat (historic investment)"]
+  },
+  employees: {
+    size: "500–1000",
+    glassdoorScore: 3.9,
+    cultureRatings: {
+      "Work-Life Balance": 4.2, "Culture & Values": 4.0,
+      "Career Opportunities": 3.8, "Comp & Benefits": 4.1, "Senior Management": 3.7
+    },
+    reviewCount: 234, lastUpdated: "2025-08"
+  },
+  funding: {
+    stage: "Growth",
+    raisedToDate: 120_000_000,
+    lastRound: { date: "2025-09", amount: 525_000_000, investors: ["Permira","Blackstone","General Atlantic (partial exit)"] },
+    valuation: 2_000_000_000,
+    rounds: [
+      { date: "2016-01", investor: "Vostok New Ventures", amount: 20_000_000, notes: "~10% at $200m post" },
+      { date: "2018-11", investor: "General Atlantic", amount: 120_000_000 },
+      { date: "2024-06", investor: "Francisco Partners (structured)", amount: 90_000_000 },
+      { date: "2025-09", investor: "Permira & Blackstone", amount: 525_000_000 }
+    ]
+  },
+  businessModel: {
+    monetization: [
+      "Agent/agency subscriptions",
+      "Developer marketing & lead generation",
+      "Mortgage brokerage commissions",
+      "Data/insights products"
+    ],
+    tam: 12_000_000_000,
+    geography: ["UAE","KSA","Qatar","Bahrain","Egypt"],
+    brandPerception: "Market leader in MENA real estate with strong brand recognition",
+    arpuEstimateUsd: 8200,
+    sam: 100_000_000,
+    assumptionNotes: "ARPU AED 3k–8k/mo; ~2.7–3.0k PF-paying agencies; see evidence."
+  },
+  productTechnology: {
+    featureSetSummary: [
+      "Rich search/filters/maps/alerts",
+      "Price trends on listings",
+      "SuperAgent ranking & agent directory",
+      "Developer project pages & featured placements",
+      "Mortgage Finder pre-approvals",
+      "Mo’asher official market insights"
+    ],
+    techStack: {
+      frontend: "Modern web + iOS/Android",
+      backend: "Microservices on AWS (EKS), RabbitMQ",
+      infra: "S3, Grafana/Jaeger/New Relic",
+      aiMlUsage: ["Agent responsiveness ranking","Spam/fake listing detection","Search relevance"]
+    },
+    performance: { androidInstalls: "1M+", webVisitsMonthly: 3_800_000, pagesPerVisit: 7.1, bounceRate: 0.36, lastObserved: "2025-08" }
+  },
+  traction: { sessions: 3_800_000, vendorOrListingCount: 350_000, engagement: { retentionRate: null, usageFrequency: null } },
+  risksDetail: {
+    regulatory: ["RERA/DLD advertising compliance & fines","UAE PDPL obligations"],
+    technical: ["Listing quality control at scale","Reliability under peak traffic"],
+    competitive: ["Bayut/Dubizzle pricing & scale","Mortgage fintech aggregators"],
+    dependencies: ["Dubai cycle exposure","Reliance on broker/developer inventory","Government data partnerships continuity"]
+  },
+  opportunitiesDetail: {
+    growthLevers: ["KSA expansion","Developer/off-plan suites","Mortgage attach growth","Enterprise data/analytics"],
+    featureWhiteSpaces: ["Pre-qualification identity","SLA-backed verified listings","End-to-end transaction tooling"],
+    moats: ["Network effects","Official Mo’asher data","Brand & mobile distribution","Data/model feedback loops"]
+  },
+  investmentFit: {
+    stage: "Late growth / scale private",
+    valuationReasonableness: "At ~$2B, implies 8–12x revenue depending on growth/margins",
+    expectedReturnFactors: ["Share gains vs Bayut","Developer wallet expansion","Mortgage monetization","KSA growth","Data productization"],
+    keyMilestones: ["Demonstrate KSA scale","Sustain listing quality","Mortgage attach & unit economics","Enterprise data contracts"]
+  },
+  compliance: {
+    pdplStatus: "Mapped to privacy policy; consumer + mortgage flows documented",
+    advertisingPermitIntegration: "RERA/DLD permit integration for listing compliance",
+    policyLinks: ["https://www.propertyfinder.ae/privacy"]
+  },
+  insights: {
+    liquidity: {
+      responseSlaPct: 62, duplicateRate: 7.5, deListTimeDays: 2.1,
+      listingsByArea: [{ area: "Dubai Marina", listings: 5800, impressions: 410000 }]
+    },
+    mortgageAttach: { preapprovalRate: 18, lendersIntegrated: 12, tatHours: 6 },
+    tamModel: { agenciesTotal: 7900, adoptionPct: 70, pfSharePct: 50, arpuRange: [816, 2177] },
+    benchmarks: { peers: [{ name: "Bayut", traffic: 4.5, proxyArpu: null, notes: "UAE Aug-2025" }] }
+  },
+  evidenceRefs: [
+    "pf_val_2025_ft",      // claimKey in 'evidences'
+    "pf_moasher_dld_press",
+    "pf_traffic_2025_similarweb"
+  ],
+  uncertainty: [
+    "ARPU inferred from anecdotal ranges—verify with enterprise contracts",
+    "Supply density estimate—confirm with internal listing counts"
+  ]
+};
+
+6) Quick wiring notes (UI & API)
+
+L0–L3 UI
+
+Show Evidence chips by fetching evidences where claim_key IN (evidenceRefs)
+
+Show Uncertainty banner if uncertainty?.length
+
+Liquidity card → insights.liquidity.*
+
+Mortgage attach → insights.mortgageAttach.*
+
+TAM waterfall → insights.tamModel (keep businessModel.tam as the headline)
+
+Compliance card → compliance.*
+
+API
+
+GET /api/marketplace/:id should join: profile + latest risk_assessments + evidences by evidenceRefs.
+
+POST /api/marketplace validate with insertMarketplaceProfileSchema; write JSONB columns directly.
+
+Monetization
+
+Gate CSV/PDF exports of insights.* & historical comparisons for premium plans.
+
+Gate editable assumption sliders (TAM sensitivity) behind premium/enterprise.
+
+7) Why this fits your platform now
+
+It doesn’t break current inserts or UIs.
+
+It gives you the marketplace-native insight surfaces you wanted without new tables (just jsonb extensions + indexes).
+
+It uses your existing evidences system for provenance/verification, keeping you compliant and audit-ready.

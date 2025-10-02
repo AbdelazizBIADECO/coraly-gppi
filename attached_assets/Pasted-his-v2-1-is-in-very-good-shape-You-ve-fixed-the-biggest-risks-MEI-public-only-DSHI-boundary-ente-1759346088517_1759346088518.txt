@@ -1,0 +1,159 @@
+his v2.1 is in very good shape. You’ve fixed the biggest risks (MEI public-only, DSHI boundary, enterprise pricing, cohort labeling, Free=1 action item) and the plan gating now reads coherently end-to-end. Below is a precise, implementation-ready review: what’s correct, what still conflicts, and the few redlines to make this production-tight.
+
+✅ What’s solid (no change needed)
+
+Indices: Four-index model (LQI, MEI, DSHI, PFOS) with confidence badges and cohort labels; DSHI clearly excludes non-SEO infra (HSTS/CSP/PWA).
+
+MEI methods (public-only): Search & Discovery via visible UX + Lighthouse/CrUX; App/Store adoption & ratings; Community Sentiment as narrative only.
+
+Community Voices gating: Pro Country+ tied to features.evidence (good).
+
+Executive Scorecard: Free shows own portal metrics + 1 action item, greyed evidence chips, blurred competitor cards; cohort lock to country.
+
+Global News: Filter matrix per plan, “Affects your portal” pill, 3-item preview for Free, 403→upsell for restricted filters.
+
+Monetization: Enterprise annual anchors ($12k+ / $30-60k / $75-150k+) now consistent.
+
+Tech & data model: Tables/endpoints list is sensible; session-based auth + plan flags; telemetry endpoint included.
+
+Change log: v2.1 records the critical corrections accurately.
+
+⚠️ Remaining inconsistencies & quick redlines
+1) “Pro+” phrasing appears in §2.2
+
+Where: 2.2 Index Detail Pages → “Evidence panel (Pro+ feature)”.
+
+Issue: Tiers are Pro Single / Pro Country / Regional (no “Pro+”).
+
+Fix: Replace “Pro+” → “Pro Country+” everywhere.
+
+Also update any internal comments/tooltips that still say “Pro+”.
+
+2) Evidence API not explicitly defined
+
+Where: §6 API lists forums endpoints but not a generic evidence endpoint.
+
+Risk: UI references “Evidence Drawer / Evidence panel” need a stable API.
+
+Fix: Add explicit endpoints:
+
+GET /api/portals/:id/evidence?index=LQI&limit=50   # meta list (gated by features.evidence)
+GET /api/evidence/:evidenceId                      # single evidence item
+
+
+403 with upsell payload when features.evidence is false.
+
+3) Compare API not defined
+
+Where: §2.3 features reference compare; §6 lacks an explicit compare endpoint.
+
+Fix: Add:
+
+GET /api/compare?portalIds=ID,ID,ID&cohort=country&period=90d
+POST /api/compare/presets        # save user presets
+GET  /api/compare/presets
+
+
+Enforce caps server-side (2 / 5 / 10 portals by plan).
+
+Deny if user includes competitors without features.compare.
+
+4) News “Source links” for Free
+
+Where: §2.4 UI Enhancements: “Source attribution with external links.”
+
+Risk: Free should be teaser-only; clicking sources should be gated.
+
+Fix: For Free, show source names without links (or lock icon).
+
+Add to News spec: “Free plan: source names only (no external links); paid plans: clickable links.”
+
+5) Telemetry event names scattered
+
+Where: Spread across Global News, Community Voices, Upsells.
+
+Risk: Inconsistent naming → analytics chaos.
+
+Fix: Add Appendix D: Telemetry Registry. Example baseline:
+
+Event	Trigger	Payload (min)
+index_detail_locked	Free clicks subscore tile	{user_id, plan, index, ts}
+evidence_click_free	Free clicks evidence chip	{user_id, plan, index, ts}
+compare_peer_locked	Free adds peer / view peer	{user_id, plan, ts}
+news_filter_locked	Free tries filter	{user_id, plan, filterType, ts}
+news_show_more_locked	Free clicks show more	{user_id, plan, ts}
+news_affects_portal_seen	Card with affects pill visible	{user_id, plan, portalId, ts}
+forum_link_click	Paid clicks forum link	{user_id, plan, forum_id, ts}
+upsell_opened	Any upsell modal opened	{user_id, current_plan, variant, ts}
+upgrade_clicked	Upsell CTA clicked	{user_id, current_plan, target_plan, variant, ts}
+6) Cohort positioning label algorithm—implementation note
+
+Where: §2.1 defines Leaders ≥80th, Middle 40–79th, Laggards <40th.
+
+Fix: Note that cohort = country for Free (locked); for paid, use the currently selected cohort. Render as:
+
+Badge text: {{percentile}}th %tile vs {{cohort}}
+
+Label: Leaders | Middle | Laggards
+
+7) Free sub-scores behavior (confirm)
+
+Where: §3.1 Free says “Own portal metrics only (all 4 indices).”
+
+Earlier decision: Free can see headline sub-scores but not drivers/evidence.
+
+Fix: Clarify in §2.1 and §3.1:
+
+“Free users see headline sub-scores (no driver breakdowns, no evidence).”
+
+8) Action Items (Free) wording aligned across doc
+
+Where: §2.1 “Action items panel: 1 visible card…” and §3.1 “Executive scorecard with 1 visible action item.”
+
+Fix: Good—just ensure UI shows exactly one visible card; lock the rest with upsell (copy present).
+
+🧪 Acceptance checklist (pre-GA)
+
+ “Pro+” phrasing removed; all references use Pro Country+.
+
+ Evidence API defined and implemented; drawer never opens for Free.
+
+ Compare API defined; server caps enforced per plan.
+
+ News sources: Free shows names (no links), Paid shows links.
+
+ Telemetry event names consolidated (Appendix D).
+
+ Free Overview shows headline sub-scores only; tile click → upsell.
+
+ Cohort badges show “%tile vs {{cohort}}” and follow plan cohort scope.
+
+ Confidence badges present for all four indices; server returns values.
+
+📘 Clean addendum you can paste into v2.1
+
+§2.2 (Index Detail Pages)
+
+Evidence panel (Pro Country+ feature).
+
+§2.1 (Executive Scorecard – Free behavior)
+
+Free users see headline sub-scores for all four indices (no driver breakdowns, no evidence). Index tiles open an upsell modal.
+
+§2.4 (Global News – Source links)
+
+Free plan: source names shown without external links (lock icon). Paid plans: source names are clickable links.
+
+§6 (API – add)
+
+GET /api/portals/:id/evidence?index=LQI&limit=50   # requires features.evidence
+GET /api/evidence/:evidenceId                      # requires features.evidence
+
+GET /api/compare?portalIds=ID,ID&cohort=country&period=90d   # caps per plan
+POST /api/compare/presets
+GET  /api/compare/presets
+
+
+Appendix D — Telemetry Registry
+
+(Insert the table above with standard event names & payloads).

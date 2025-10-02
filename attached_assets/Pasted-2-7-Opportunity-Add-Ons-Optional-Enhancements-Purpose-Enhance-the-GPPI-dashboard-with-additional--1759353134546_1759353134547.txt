@@ -1,0 +1,171 @@
+2.7 Opportunity Add-Ons (Optional Enhancements)
+
+Purpose
+Enhance the GPPI dashboard with additional transparency, context, prioritization, and upgrade triggers. These features are non-foundational but materially increase adoption, trust, and upsell conversion.
+
+A) Transparency Features
+
+Explain My Score Modal
+
+Components: Modal showing weights_used, weight_sum_used, and each component score vs weight.
+
+Data: From meta.weights_used + components.* in snapshots.
+
+Gating: Visible to all plans (Free sees scores they have access to).
+
+Value: Increases trust that GPPI is not a “black box.”
+
+Confidence Breakdown Tooltip
+
+Components: Tooltip on confidence badge showing factors: sample size, missing fields ratio, recency.
+
+Data: From sample_size, meta.missing_fields, as_of.
+
+Gating: All plans.
+
+Value: Explains why confidence is Low/Medium/High.
+
+B) Context Features
+
+Cohort Rank Position
+
+Components: “#8 of 25 portals in UAE.”
+
+Data: cohort size + rank percentile from snapshots.
+
+Gating: Pro Single and above.
+
+Value: Makes percentile tangible.
+
+Benchmark Lines in Driver Bars
+
+Components: Display cohort median line in each component bar.
+
+Data: cohort median values per component.
+
+Gating: Pro Country and above.
+
+Value: Easy visual comparison to peers.
+
+Coverage Progress Indicators
+
+Components: Text showing “0% with floorplans (market avg: 35%).”
+
+Data: samples.* + cohort medians.
+
+Gating: Pro Country and above.
+
+Value: Contextualizes weaknesses vs industry.
+
+C) Prioritization Features
+
+Quick Win Tags
+
+Components: Each top_issue/action item tagged as “Quick Win” or “Structural.”
+
+Data: Derived from effort/impact (actionItems table).
+
+Gating: All plans (Free sees only their unlocked issues).
+
+Value: Helps operators prioritize.
+
+Trend Sparklines per Component
+
+Components: Mini sparkline next to driver bar showing last 6 snapshots.
+
+Data: Time-series from snapshots table.
+
+Gating: Pro Single and above.
+
+Value: Shows whether issues are improving or deteriorating.
+
+Action Card ROI Estimation
+
+Components: Uplift points converted to % conversion impact (est.)
+
+Data: From top_issues.estimated_uplift_points mapped to modeled conversion impact.
+
+Gating: Pro Country and above.
+
+Value: Justifies investment in upgrades.
+
+D) Upsell Features
+
+Locked Component Previews
+
+Components: For Free users, blurred driver bars with labels (“Media Richness — locked”).
+
+Data: components.* (masked).
+
+Gating: Free only (teaser).
+
+Value: Teases depth behind paywall.
+
+Cohort Benchmark Cards
+
+Components: “Market Median LQI: 72 vs Your LQI: 66 (Upgrade to see leaders).”
+
+Data: cohort medians + leaderboards.
+
+Gating: Shown as teaser in Free/Pro Single; fully available in Pro Country+.
+
+Value: Drives upgrade interest.
+
+Saved Views / Alerts (teasers)
+
+Components: “Save this view” button in Compare Studio / News feed → upsell modal.
+
+Data: Plans.features.news/compare.
+
+Gating: Available to Pro Country+; teased to Free/Pro Single.
+
+Value: Hooks power users.
+
+E) Portfolio-Level Enhancements
+
+Confidence Alerts in Portfolios
+
+Components: Banner “2 of 5 portals have Low Confidence data due to small samples.”
+
+Data: From snapshots.confidence across portfolio.
+
+Gating: Pro Country and above.
+
+Value: Guides investors to probe weak data.
+
+What Changed Since Last Month Panel
+
+Components: List of top deltas per index/component (e.g., “Privacy ↓10 pts”).
+
+Data: Compare latest snapshot vs prior snapshot.
+
+Gating: Pro Country and above.
+
+Value: Highlights dynamics, not just static scores.
+
+Plan Gating Summary
+Feature	Free	Pro Single	Pro Country	Regional/Global
+Explain My Score Modal	✅	✅	✅	✅
+Confidence Breakdown Tooltip	✅	✅	✅	✅
+Cohort Rank Position	❌	✅	✅	✅
+Benchmark Lines in Driver Bars	❌	❌	✅	✅
+Coverage Progress Indicators	❌	❌	✅	✅
+Quick Win Tags	✅	✅	✅	✅
+Trend Sparklines per Component	❌	✅	✅	✅
+Action Card ROI Estimation	❌	❌	✅	✅
+Locked Component Previews	✅	❌	❌	❌
+Cohort Benchmark Cards (teasers)	✅	✅ (teaser)	✅ (full)	✅ (full)
+Saved Views / Alerts	❌	❌	✅	✅
+Confidence Alerts in Portfolios	❌	❌	✅	✅
+What Changed Since Last Month	❌	❌	✅	✅
+Value Summary
+
+Transparency → builds trust (Explain my Score, Confidence breakdown).
+
+Context → helps interpret scores (Rank, Benchmark lines, Coverage).
+
+Prioritization → makes insights actionable (Quick Wins, ROI, Trends).
+
+Upsell → creates friction → motivation to upgrade (Blurred previews, Benchmark cards, Alerts).
+
+Portfolio → investor-friendly summaries (Confidence alerts, Change since last month).

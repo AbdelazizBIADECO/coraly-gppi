@@ -1,0 +1,135 @@
+🔍 Screen: Global News Overview
+
+What’s here:
+
+Header: “Global News Overview – Latest news and insights from the global real estate portal ecosystem”
+
+Summary cards:
+
+Breaking News (2 Active Stories)
+
+Trending Topics (chips: legal, regulation, competition)
+
+Regional Activity (MENA, GLOBAL counts)
+
+Filters: Latest / All time / Add topic / Add region / Add country / Add portal / Clear All
+
+News list:
+
+Card 1: Breaking story on Property Finder (3 sources, tags: legal, regulation, competition)
+
+Card 2: PropTech investment news (4 sources, Premium)
+
+✅ Alignment with PRD & Strategy
+
+News section is in PRD: You wanted both portal-level news and global news with region filters → this is that.
+
+Monetization fence:
+
+Free users should see 3 headlines only, no filters.
+
+Pro+ users → country view, Pro/Regional → filters & full feed.
+
+✅ Current UI has filters + region/topic selectors → matches Pro and up. Needs gating logic for Free.
+
+Content metadata: tags, sources, regions, breaking flag, premium flag → matches your enrichment spec.
+
+⚠️ Issues & Inconsistencies
+
+Upgrade Path Missing (Free users):
+
+This screen shows a full feed + filters. In Free tier, it should be limited (3 headlines) with blurred “Show more → Upgrade” CTA.
+
+Fix: add paywall behavior: show teaser + upgrade modal for Free.
+
+Filters Are Open to All:
+
+Filters (Add topic, Add region, Add country, Add portal) are very powerful. These should be gated:
+
+Pro: portal-specific
+
+Pro+: country filters
+
+Regional/Global: region + all
+
+Fix: disable filters outside plan; clicking opens upsell modal.
+
+Breaking News Box:
+
+“2 Active stories” → not clear what qualifies as “active.”
+
+Fix: add tooltip: “Active = stories published in the last 7 days tagged as Breaking.”
+
+Regional Activity Card:
+
+Shows counts, but unclear whether these are “new items today” or “stories by tag.”
+
+Fix: clarify with tooltip or change copy to “Recent stories by region.”
+
+Source Labels:
+
+Card shows “3 sources” / “4 sources,” but doesn’t list them unless you click “Source.”
+
+Fix: inline expand (hover or click chip) to preview actual sources.
+
+Portal-Level Linkage Missing:
+
+In PRD, global feed should flag “Affects your portal” when the user’s tracked portal appears in a story.
+
+Fix: add a pill (e.g., “Affects: Property Finder UAE”) highlighted in the card if the story mentions user’s portal.
+
+Premium Tag Ambiguity:
+
+“Premium” label on story 2 is not defined. Is it “premium subscription” gating? Or “premium source”?
+
+Fix: rename to something clearer (“Subscriber-only source” or “Industry Analysis”).
+
+🔧 Improvements
+
+Card Enrichment
+
+Show % sentiment (positive/negative) if article cluster has sentiment analysis.
+
+Highlight drivers (tags beyond topics, e.g., “regulatory scrutiny,” “funding boom”).
+
+Add confidence badge if multiple sources align.
+
+Timeline Control
+
+Filter “All time” could be more useful as Last 7 days / Last 30 days / Last 90 days instead of “All time.”
+
+Saved Views
+
+Add “Save filters as view” (Pro+ feature). E.g., “MENA Legal Stories.”
+
+Upgrade Modal Placement
+
+If Free user clicks “Add region” → show modal:
+
+Header: “Unlock Regional & Country News”
+
+Body: “Filter news by country, region, and topic to stay ahead.”
+
+CTA: Upgrade to Pro+ (from $30k/yr).
+
+Consistency with Portal-Level News
+
+In Portal Profile, News rail shows 3 headlines. This global feed should follow the same design language (chips, tags, region badges).
+
+📝 Summary of Changes Needed
+
+Add plan fences: Free = 3 headlines, no filters; Pro = portal-level filters; Pro+ = country filters; Regional = region/global.
+
+Add upgrade CTAs to filters + “Show more.”
+
+Clarify Breaking / Regional counts with tooltips.
+
+Add “Affects your portal” pill to relevant cards.
+
+Fix Premium label → rename or define.
+
+Inline source preview for “3 sources” chip.
+
+Add confidence & sentiment cues (future).
+
+Enable saved views for Pro+ and up.

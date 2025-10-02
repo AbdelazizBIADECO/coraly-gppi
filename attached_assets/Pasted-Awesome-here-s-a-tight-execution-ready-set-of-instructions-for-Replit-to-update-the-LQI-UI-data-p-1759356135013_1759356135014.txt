@@ -1,0 +1,270 @@
+Awesome—here’s a tight, execution-ready set of instructions for Replit to update the LQI UI + data pipeline to consume the new JSON (v2.2) you just posted.
+
+I’ve split this into: API contract, server logic, UI changes (each widget), plan gating, telemetry, QA, and known inconsistencies to fix immediately.
+
+0) TL;DR of the new payload (what’s new vs old)
+
+New root keys: sample_size, distributions{...}, confidence, meta.confidence_factors{...}.
+
+Percentages in samples and distributions are 0–1; components are 0–100.
+
+Some fields may be null (e.g., media_richness, dup_intra, pct_with_floorplan/vt360/video). Null means data unavailable, not 0.
+
+portal is a storage domain (S3 URL) and country is null in this sample—server must normalize both.
+
+1) API contract (server → client)
+
+Endpoint (unchanged):
+
+GET /api/portals/:id/snapshots?index=LQI
+
+Response shape (must include):
+
+{
+  "portal": "string",               // normalized portal name/host (not S3)
+  "country": "string",              // inferred if missing
+  "as_of": "YYYY-MM-DD",
+  "sample_size": 77,
+
+  "samples": {                      // all rates 0–1
+    "total_listings": 77,
+    "photo_count_median": 12.0,
+    "image_quality_mean": 73.9421,
+    "brightness_mean": 57.4811,
+    "pct_low_res_images": null,
+    "pct_listings_watermarked": 0.0,
+    "pct_listings_with_privacy_exposure": 0.7532,
+    "pct_listings_with_render": 0.6104,
+    "core_room_coverage_share_4of4": 0.0,
+    "core_room_coverage_share_3plus": 0.0,
+    "pct_with_exterior": 0.0,
+    "pct_with_floorplan": null,
+    "pct_with_vt360": null,
+    "pct_with_video": null,
+    "freshness_mean": 0.9602,
+    "desc_word_count_median": 1336.0,
+    "grammar_errors_mean": 1.8312,
+    "dup_intra_rate_mean": null
+  },
+
+  "distributions": {
+    "image_quality_distribution": {"0_3": 0.0,"3_6": 0.013,"6_8": 0.987,"8_10": 0.0},
+    "freshness_distribution": {"fresh_pct": 0.9481,"recent_pct": 0.0,"stale_pct": 0.0519},
+    "duplication_breakdown": {
+      "dup_ratio": null, "cluster_ratio": null, "exact": 0, "near": 0, "suspected": 0
+    }
+  },
+
+  "components": {                  // 0–100, derived from samples
+    "image_quality": 73.94,
+    "image_diversity": 0.0,
+    "watermark": 100.0,
+    "privacy": 24.68,
+    "render_labeling": 38.96,
+    "exterior_mix": 0.0,
+    "freshness": 96.02,
+    "copy_quality": 81.69,
+    "media_richness": null,
+    "dup_intra": null,
+    "low_resolution": null,
+    "schema_markup": null
+  },
+
+  "lqi_overall": 62.9,
+  "confidence": "Low",             // see note in §2.3; likely should be "Medium" per rules
+
+  "top_issues": [
+    {"issue":"Privacy exposure (faces/plates)","evidence":"75.3% show faces/plates.",
+     "recommended_action":"Auto-blur faces and license plates during ingestion.",
+     "estimated_uplift_points":6.0,"assumptions":"Assume automated redaction in upload pipeline."},
+    {"issue":"Low core-room coverage","evidence":"0.0% have ≥3 of 4 core rooms.",
+     "recommended_action":"Enforce uploader checklist and reject photo sets missing core rooms.",
+     "estimated_uplift_points":8.0,"assumptions":"Assume partners can capture missing rooms in next content cycle."},
+    {"issue":"Weak exterior mix","evidence":"0.0% show exterior.",
+     "recommended_action":"Prompt for at least one exterior shot; add template reminders in CMS.",
+     "estimated_uplift_points":3.0,"assumptions":"Assume outdoor photo is available for most listings."}
+  ],
+
+  "meta": {
+    "weights_used": {"image_quality":0.15,"image_diversity":0.10,"watermark":0.05,"privacy":0.03,"render_labeling":0.06,"exterior_mix":0.03,"freshness":0.15,"copy_quality":0.12},
+    "weight_sum_used": 0.69,
+    "missing_fields": ["resolution_px","dup_intra_rate","dup_cluster_id","floorplan_present","vt360_present","video_present","schema_markup_detected","crawl_date"],
+    "notes": "country inferred from TLD; ... thresholds used for freshness distribution...",
+    "flags": ["privacy_exposure_high","core_room_coverage_missing","low_sample_confidence"],
+    "confidence_factors": {"sample_size":77,"missing_ratio":0.1154,"recency_days":0}
+  },
+
+  // server-attached (not in source JSON)
+  "percentile": 85,                 // vs cohort
+  "trend": -1.6                     // delta vs previous snapshot
+}
+
+2) Server-side changes
+2.1 Normalize portal & country
+
+Map portal: "bayut-production.s3..." → canonical brand/host (“bayut.ae” / “Bayut”).
+
+If country==null, infer by host (AE for Bayut) and persist. Add a note in meta.notes.
+
+2.2 Attach cohort data
+
+Compute and attach percentile (vs current cohort) and trend (vs prior snapshot).
+
+Store percentile separately if you keep it for history.
+
+2.3 Confidence recompute (bug)
+
+Your confidence factors show sample_size=77 and missing_ratio=0.1154. Per v2.2 rules that should be Medium (not Low).
+
+Recompute server-side and override root confidence if the client payload is off; keep original in meta.notes.
+
+2.4 Null handling policy
+
+If components.X == null → exclude from denominator (you’re already returning weight_sum_used).
+
+Attach "data_unavailable": ["media_richness","dup_intra","low_resolution","schema_markup"] to help the UI render “Data unavailable” chips (or derive from nulls).
+
+2.5 Persist distributions (optional)
+
+If you want to query distributions separately, store in snapshots.lqi_distributions (JSONB) or keep as part of the LQI JSON blob.
+
+3) UI updates (per widget)
+3.1 LQI header (Scorecard + LQI tab)
+
+Show Gauge from lqi_overall.
+
+Show Confidence badge from confidence.
+
+Show Cohort badge from percentile with label “vs {country}” or cohort label.
+
+Show Trend sparkline using trend.
+
+3.2 “Image Quality” card
+
+Use driver score components.image_quality (0–100) as the primary bar, not 10-star scale.
+
+Show secondary raw stat: samples.image_quality_mean / 10 if you want a “/10” figure (optional).
+
+Render distribution bars from distributions.image_quality_distribution bins {0–3, 3–6, 6–8, 8–10}.
+
+If pct_low_res_images is not null, show “Low-res images: {pct*100}%”. If null, show “Low-res data unavailable”.
+
+3.3 “Media Coverage” card
+
+Replace “Avg Images per Listing” with photo median: samples.photo_count_median.
+
+For media add-ons (floorplan/360/video):
+
+If value is null → render “Data unavailable” (grey chip).
+
+If value is 0 → render 0% in red (explicit absence).
+
+components.media_richness is null → show a muted “not assessed” chip.
+
+3.4 “Data Freshness” card
+
+You’re showing “Median days since update”. We only have freshness_mean (0–1) + freshness_distribution.
+
+If you have per-listing ages elsewhere, compute median server-side and attach freshness_median_days.
+
+If not, hide median days and show cohorts only: fresh (≤7d), recent (8–30d), stale (>30d) from distributions.freshness_distribution.
+
+Trend: use components.freshness (0–100) vs prior snapshot.
+
+3.5 “Duplication Analysis” card
+
+In JSON: dup_intra_rate_mean=null, duplication_breakdown ratios are null and counts are 0.
+
+Render “Data unavailable” with a methodology link. Do not show “8.5%” (that would be made-up).
+
+If future runs populate:
+
+dup_ratio → headline %
+
+cluster_ratio → share of listings in dup clusters
+
+counts → exact/near/suspected rows (red pill if high)
+
+3.6 “Top Issues”
+
+Bind cards to top_issues.
+
+Free: 1 visible; others blurred + upsell.
+
+Show estimated_uplift_points to 1 decimal; if >10, cap display at “10+”.
+
+3.7 Alerts rail
+
+Map meta.flags → alert banners:
+
+privacy_exposure_high (red)
+
+core_room_coverage_missing (amber)
+
+low_sample_confidence (amber)
+
+Wire each alert to the relevant card section on click (e.g., privacy alert → Image Quality card with privacy tooltip).
+
+3.8 “Explain my score” / Methodology
+
+Use meta.weights_used + meta.weight_sum_used to render the weights table.
+
+Tooltip “Components excluded due to missing data: …” (list null component keys).
+
+4) Plan gating (unchanged logic, reinforce)
+
+Overview: Free → show gauge + 1 top issue; drivers = locked preview; distributions = hidden.
+
+LQI Tab: Pro Country+ → show full drivers, distributions, methodology, 3 issues.
+
+Compare: Pro Single → show LQI column; drivers locked unless Pro Country+.
+
+5) Telemetry (add events)
+
+lqi_dist_quality_view (with {bins}) when user expands the image quality distribution.
+
+lqi_freshness_cohorts_view
+
+lqi_duplication_methodology_opened
+
+lqi_component_locked_click (when Free clicks a locked driver)
+
+lqi_issue_cta_clicked (when user opens an issue/action)
+
+All posted to /api/telemetry/intent with { user_id, portalId, planKey, ts }.
+
+6) QA checklist
+
+Scale checks: samples are 0–1; components 0–100.
+
+Cross-consistency: privacy == 100*(1 - samples.pct_listings_with_privacy_exposure); freshness == 100*samples.freshness_mean.
+
+Null rendering: media add-ons & duplication nulls render “Data unavailable”, not 0%.
+
+Percentile/trend attached by server.
+
+Confidence recomputed server-side per rules (this JSON should be Medium given sample_size=77 and missing_ratio=0.1154).
+
+Alerts from meta.flags appear and deep-link to the right card.
+
+7) Known inconsistencies to fix now
+
+Confidence mislabel: factors indicate Medium, but root is “Low”. Recompute on server and override.
+
+Portal/country: normalize portal host to brand, and always return a country code/name.
+
+Freshness median: UI shows days; compute server-side or hide until available.
+
+Duplication metrics: current JSON has null ratios; UI must not display numeric % until populated.
+
+Watermark sample: pct_listings_watermarked=0.0 but previously high—ensure this is correct for the current crawl and not a mapping bug.
+
+8) (Optional) small server helpers
+
+Country inference by domain map (e.g., bayut → AE).
+
+Median freshness days: if you store listing age (days), return freshness_median_days.
+
+Data-unavailable list: add "data_unavailable":["media_richness","dup_intra","low_resolution","schema_markup"] for UI.
+
+Apply these changes and the LQI dashboard will render exactly what’s in the new JSON, stay internally consistent, and nudge users to upgrade where depth is locked.
