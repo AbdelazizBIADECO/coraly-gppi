@@ -1,11 +1,14 @@
 import { type User, type InsertUser, type Brand, type InsertBrand, type Portal, type InsertPortal, type Portfolio, type InsertPortfolio, type Snapshot, type InsertSnapshot, type MarketplaceProfile, type InsertMarketplaceProfile, type RiskAssessment, type InsertRiskAssessment, type ActionItem, type InsertActionItem, type Evidence, type InsertEvidence, type NewsItem, type InsertNewsItem, type Plan, type InsertPlan, type BillingEvent, type InsertBillingEvent, type TelemetryEvent, type InsertTelemetryEvent, type ForumEvidence, type InsertForumEvidence, type PlanKey } from "@shared/schema";
 import { randomUUID } from "crypto";
+import bcrypt from "bcrypt";
+import { getPlanFeatures } from "@shared/planConfig";
 
 export interface IStorage {
   // Users
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  verifyUserCredentials(username: string, password: string): Promise<User | null>;
 
   // Brands
   getBrand(id: string): Promise<Brand | undefined>;
@@ -1492,13 +1495,35 @@ export class MemStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
+    const hashedPassword = await bcrypt.hash(insertUser.password, 10);
+    const plan = insertUser.plan || "free";
+    const features = insertUser.features || getPlanFeatures(plan);
+    
     const user: User = { 
       ...insertUser, 
       id,
+      password: hashedPassword,
       role: insertUser.role || "viewer",
-      plan: insertUser.plan || "free"
+      plan,
+      features,
+      createdAt: new Date(),
+      updatedAt: new Date()
     };
     this.users.set(id, user);
+    return user;
+  }
+
+  async verifyUserCredentials(username: string, password: string): Promise<User | null> {
+    const user = await this.getUserByUsername(username);
+    if (!user) {
+      return null;
+    }
+    
+    const isValid = await bcrypt.compare(password, user.password);
+    if (!isValid) {
+      return null;
+    }
+    
     return user;
   }
 
