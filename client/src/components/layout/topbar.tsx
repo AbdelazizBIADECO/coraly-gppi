@@ -5,13 +5,15 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import UpsellModal from "@/components/paywall/UpsellModal";
+import { useMobileSidebar } from "./app-layout";
 import { 
   Sun, 
   Moon, 
   Calendar, 
   Filter, 
   ChevronRight,
-  Sparkles
+  Sparkles,
+  Menu
 } from "lucide-react";
 
 interface TopbarProps {
@@ -22,6 +24,7 @@ export default function Topbar({ breadcrumbs = [{ name: "Overview" }] }: TopbarP
   const { theme, toggleTheme } = useTheme();
   const { user } = useSession();
   const [isUpsellOpen, setIsUpsellOpen] = useState(false);
+  const { setIsMobileSidebarOpen } = useMobileSidebar();
 
   // Show upgrade CTA for Free and Pro users only (pro_single and pro_country)
   const showUpgradeCTA = user && (user.plan === 'free' || user.plan === 'pro_single' || user.plan === 'pro_country');
@@ -38,24 +41,35 @@ export default function Topbar({ breadcrumbs = [{ name: "Overview" }] }: TopbarP
   };
 
   return (
-    <header className="bg-card border-b border-border px-6 py-4" data-testid="topbar">
+    <header className="bg-card border-b border-border px-4 sm:px-6 py-3 sm:py-4" data-testid="topbar">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4">
+          {/* Mobile menu button */}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="lg:hidden"
+            onClick={() => setIsMobileSidebarOpen(true)}
+            data-testid="mobile-menu-button"
+          >
+            <Menu className="w-5 h-5" />
+          </Button>
+
           {/* Breadcrumbs */}
           <nav className="flex items-center space-x-2 text-sm" data-testid="breadcrumbs">
-            <span className="text-muted-foreground">Dashboard</span>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            <span className="text-muted-foreground hidden sm:inline">Dashboard</span>
+            <ChevronRight className="w-4 h-4 text-muted-foreground hidden sm:inline" />
             {breadcrumbs.map((crumb, index) => (
-              <span key={index} className="font-medium text-foreground">
+              <span key={index} className="font-medium text-foreground truncate">
                 {crumb.name}
               </span>
             ))}
           </nav>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4">
           {/* Date Range */}
-          <div className="flex items-center gap-2">
+          <div className="hidden md:flex items-center gap-2">
             <Calendar className="w-4 h-4 text-muted-foreground" />
             <Select defaultValue="30d" data-testid="date-range-select">
               <SelectTrigger className="w-32">
@@ -70,7 +84,7 @@ export default function Topbar({ breadcrumbs = [{ name: "Overview" }] }: TopbarP
           </div>
 
           {/* Filters */}
-          <Button variant="outline" size="sm" data-testid="filters-button">
+          <Button variant="outline" size="sm" className="hidden sm:flex" data-testid="filters-button">
             <Filter className="w-4 h-4 mr-1" />
             Filters
           </Button>
@@ -86,8 +100,8 @@ export default function Topbar({ breadcrumbs = [{ name: "Overview" }] }: TopbarP
                   onClick={handleUpgradeClick}
                   data-testid="button-upgrade-cta"
                 >
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  {user.plan === 'free' ? 'Unlock Pro' : 'Upgrade Plan'}
+                  <Sparkles className="w-4 h-4 sm:mr-2" />
+                  <span className="hidden sm:inline">{user.plan === 'free' ? 'Unlock Pro' : 'Upgrade Plan'}</span>
                 </Button>
               </TooltipTrigger>
               <TooltipContent>

@@ -31,6 +31,8 @@ import { useToast } from "@/hooks/use-toast";
 
 interface SidebarProps {
   className?: string;
+  isMobileOpen?: boolean;
+  onMobileClose?: () => void;
 }
 
 const workspace = [
@@ -47,7 +49,7 @@ const admin = [
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
-export default function Sidebar({ className }: SidebarProps) {
+export default function Sidebar({ className, isMobileOpen, onMobileClose }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [location, setLocation] = useLocation();
   const { user } = useSession();
@@ -82,6 +84,7 @@ export default function Sidebar({ className }: SidebarProps) {
                 ? "bg-accent text-accent-foreground" 
                 : "hover:bg-accent hover:text-accent-foreground"
             )}
+            onClick={() => onMobileClose?.()}
             data-testid={`nav-${item.name.toLowerCase().replace(/\s+/g, '-')}`}
             aria-label={item.fullName || item.name}
             title={item.fullName || item.name}
@@ -121,7 +124,8 @@ export default function Sidebar({ className }: SidebarProps) {
       <nav
         className={cn(
           "bg-card border-r border-border flex-shrink-0 transition-all duration-300 relative",
-          isCollapsed ? "w-16" : "w-60",
+          isMobileOpen ? "fixed inset-y-0 left-0 z-50 flex w-60" : "hidden lg:flex",
+          !isMobileOpen && (isCollapsed ? "lg:w-16" : "lg:w-60"),
           className
         )}
         data-testid="sidebar"
@@ -184,11 +188,11 @@ export default function Sidebar({ className }: SidebarProps) {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => setLocation("/profile")} data-testid="menu-item-profile-sidebar">
+              <DropdownMenuItem onClick={() => { setLocation("/profile"); onMobileClose?.(); }} data-testid="menu-item-profile-sidebar">
                 <User className="mr-2 h-4 w-4" />
                 <span>Profile</span>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setLocation("/settings")} data-testid="menu-item-settings-sidebar">
+              <DropdownMenuItem onClick={() => { setLocation("/settings"); onMobileClose?.(); }} data-testid="menu-item-settings-sidebar">
                 <Settings className="mr-2 h-4 w-4" />
                 <span>Settings</span>
               </DropdownMenuItem>

@@ -32,10 +32,10 @@ export default function Profile() {
   };
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-foreground" data-testid="text-profile-title">Profile</h1>
-        <p className="text-muted-foreground mt-1">Manage your account and subscription</p>
+    <div className="p-4 sm:p-6 md:p-8 max-w-5xl mx-auto">
+      <div className="mb-4 sm:mb-6">
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground" data-testid="text-profile-title">Profile</h1>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">Manage your account and subscription</p>
       </div>
 
       <div className="grid gap-6">
@@ -49,14 +49,14 @@ export default function Profile() {
             <CardDescription>Your account details and credentials</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Username</p>
                 <p className="text-base font-medium" data-testid="text-username">{user.username}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">User ID</p>
-                <p className="text-base font-mono text-xs" data-testid="text-user-id">{user.id}</p>
+                <p className="text-base font-mono text-xs break-all" data-testid="text-user-id">{user.id}</p>
               </div>
             </div>
           </CardContent>
@@ -72,11 +72,11 @@ export default function Profile() {
             <CardDescription>Your current plan and features</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Current Plan</p>
                 <div className="flex items-center gap-2 mt-1">
-                  <p className="text-2xl font-bold capitalize" data-testid="text-current-plan">
+                  <p className="text-xl sm:text-2xl font-bold capitalize" data-testid="text-current-plan">
                     {user.plan.replace(/_/g, ' ')}
                   </p>
                   <Badge variant={user.plan === 'free' ? 'secondary' : 'default'} className="capitalize">
@@ -92,7 +92,7 @@ export default function Profile() {
               {user.plan !== 'regional_global' && (
                 <Button 
                   onClick={() => setIsUpsellOpen(true)}
-                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 w-full sm:w-auto"
                   data-testid="button-upgrade-plan"
                 >
                   <Sparkles className="w-4 h-4 mr-2" />
