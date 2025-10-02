@@ -1,7 +1,10 @@
-import { type User, type InsertUser, type Brand, type InsertBrand, type Portal, type InsertPortal, type Portfolio, type InsertPortfolio, type Snapshot, type InsertSnapshot, type MarketplaceProfile, type InsertMarketplaceProfile, type RiskAssessment, type InsertRiskAssessment, type ActionItem, type InsertActionItem, type Evidence, type InsertEvidence, type NewsItem, type InsertNewsItem, type Plan, type InsertPlan, type BillingEvent, type InsertBillingEvent, type TelemetryEvent, type InsertTelemetryEvent, type ForumEvidence, type InsertForumEvidence, type PlanKey } from "@shared/schema";
+import { type User, type InsertUser, type Brand, type InsertBrand, type Portal, type InsertPortal, type Portfolio, type InsertPortfolio, type Snapshot, type InsertSnapshot, type MarketplaceProfile, type InsertMarketplaceProfile, type RiskAssessment, type InsertRiskAssessment, type ActionItem, type InsertActionItem, type Evidence, type InsertEvidence, type NewsItem, type InsertNewsItem, type Plan, type InsertPlan, type BillingEvent, type InsertBillingEvent, type TelemetryEvent, type InsertTelemetryEvent, type ForumEvidence, type InsertForumEvidence, type PlanKey, users, brands, portals, portfolios, snapshots, marketplaceProfiles, riskAssessments, actionItems, evidences, newsItems, plans, billingEvents, telemetryEvents, forumEvidence } from "@shared/schema";
 import { randomUUID } from "crypto";
 import bcrypt from "bcrypt";
 import { getPlanFeatures } from "@shared/planConfig";
+import { drizzle } from "drizzle-orm/neon-serverless";
+import { Pool, neon } from "@neondatabase/serverless";
+import { eq, desc, and, sql as drizzleSql, inArray, gte } from "drizzle-orm";
 
 export interface IStorage {
   // Users
@@ -2138,4 +2141,408 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// PostgreSQL Database Storage using Drizzle ORM
+export class DbStorage implements IStorage {
+  private db;
+
+  constructor() {
+    if (!process.env.DATABASE_URL) {
+      throw new Error("DATABASE_URL environment variable is required");
+    }
+    const client = neon(process.env.DATABASE_URL);
+    this.db = drizzle(client, { schema: { users, brands, portals, portfolios, snapshots, marketplaceProfiles, riskAssessments, actionItems, evidences, newsItems, plans, billingEvents, telemetryEvents, forumEvidence } });
+  }
+
+  // User methods
+  async getUser(id: string): Promise<User | undefined> {
+    const result = await this.db.select().from(users).where(eq(users.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const result = await this.db.select().from(users).where(eq(users.username, username)).limit(1);
+    return result[0];
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const hashedPassword = await bcrypt.hash(insertUser.password, 10);
+    const plan = insertUser.plan || "free";
+    const features = insertUser.features || getPlanFeatures(plan);
+    
+    const result = await this.db.insert(users).values({
+      username: insertUser.username,
+      email: insertUser.email,
+      password: hashedPassword,
+      role: insertUser.role || "viewer",
+      plan,
+      seatsUsed: insertUser.seatsUsed || 1,
+      seatsLimit: insertUser.seatsLimit || 1,
+      billingEmail: insertUser.billingEmail || null,
+      features,
+    }).returning();
+    
+    return result[0];
+  }
+
+  async verifyUserCredentials(username: string, password: string): Promise<User | null> {
+    const user = await this.getUserByUsername(username);
+    if (!user) {
+      return null;
+    }
+    
+    const isValid = await bcrypt.compare(password, user.password);
+    if (!isValid) {
+      return null;
+    }
+    
+    return user;
+  }
+
+  // Brand methods
+  async getBrand(id: string): Promise<Brand | undefined> {
+    const result = await this.db.select().from(brands).where(eq(brands.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getAllBrands(): Promise<Brand[]> {
+    return await this.db.select().from(brands);
+  }
+
+  async createBrand(insertBrand: InsertBrand): Promise<Brand> {
+    const result = await this.db.insert(brands).values(insertBrand).returning();
+    return result[0];
+  }
+
+  // Portal methods
+  async getPortal(id: string): Promise<Portal | undefined> {
+    const result = await this.db.select().from(portals).where(eq(portals.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getAllPortals(): Promise<Portal[]> {
+    return await this.db.select().from(portals);
+  }
+
+  async getPortalsByBrand(brandId: string): Promise<Portal[]> {
+    return await this.db.select().from(portals).where(eq(portals.brandId, brandId));
+  }
+
+  async createPortal(insertPortal: InsertPortal): Promise<Portal> {
+    const result = await this.db.insert(portals).values(insertPortal).returning();
+    return result[0];
+  }
+
+  // Portfolio methods
+  async getPortfolio(id: string): Promise<Portfolio | undefined> {
+    const result = await this.db.select().from(portfolios).where(eq(portfolios.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getPortfoliosByUser(userId: string): Promise<Portfolio[]> {
+    return await this.db.select().from(portfolios).where(eq(portfolios.ownerUserId, userId));
+  }
+
+  async createPortfolio(insertPortfolio: InsertPortfolio): Promise<Portfolio> {
+    const result = await this.db.insert(portfolios).values(insertPortfolio).returning();
+    return result[0];
+  }
+
+  // Snapshot methods
+  async getSnapshot(id: string): Promise<Snapshot | undefined> {
+    const result = await this.db.select().from(snapshots).where(eq(snapshots.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getLatestSnapshotByPortal(portalId: string): Promise<Snapshot | undefined> {
+    const result = await this.db.select().from(snapshots)
+      .where(eq(snapshots.portalId, portalId))
+      .orderBy(desc(snapshots.asOf))
+      .limit(1);
+    return result[0];
+  }
+
+  async getSnapshotsByPortal(portalId: string): Promise<Snapshot[]> {
+    return await this.db.select().from(snapshots)
+      .where(eq(snapshots.portalId, portalId))
+      .orderBy(desc(snapshots.asOf));
+  }
+
+  async getAllSnapshots(): Promise<Snapshot[]> {
+    return await this.db.select().from(snapshots);
+  }
+
+  async createSnapshot(insertSnapshot: InsertSnapshot): Promise<Snapshot> {
+    const result = await this.db.insert(snapshots).values(insertSnapshot).returning();
+    return result[0];
+  }
+
+  // Marketplace Profile methods
+  async getMarketplaceProfile(portalId: string): Promise<MarketplaceProfile | undefined> {
+    const result = await this.db.select().from(marketplaceProfiles)
+      .where(eq(marketplaceProfiles.portalId, portalId))
+      .limit(1);
+    return result[0];
+  }
+
+  async createMarketplaceProfile(insertProfile: InsertMarketplaceProfile): Promise<MarketplaceProfile> {
+    const result = await this.db.insert(marketplaceProfiles).values(insertProfile).returning();
+    return result[0];
+  }
+
+  // Risk Assessment methods
+  async getRiskAssessment(portalId: string): Promise<RiskAssessment | undefined> {
+    const result = await this.db.select().from(riskAssessments)
+      .where(eq(riskAssessments.portalId, portalId))
+      .limit(1);
+    return result[0];
+  }
+
+  async createRiskAssessment(insertAssessment: InsertRiskAssessment): Promise<RiskAssessment> {
+    const result = await this.db.insert(riskAssessments).values(insertAssessment).returning();
+    return result[0];
+  }
+
+  // Action Item methods
+  async getActionItem(id: string): Promise<ActionItem | undefined> {
+    const result = await this.db.select().from(actionItems).where(eq(actionItems.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getActionItemsByPortal(portalId: string): Promise<ActionItem[]> {
+    return await this.db.select().from(actionItems)
+      .where(eq(actionItems.portalId, portalId))
+      .orderBy(actionItems.priority);
+  }
+
+  async createActionItem(insertActionItem: InsertActionItem): Promise<ActionItem> {
+    const result = await this.db.insert(actionItems).values(insertActionItem).returning();
+    return result[0];
+  }
+
+  async updateActionItemStatus(id: string, status: string): Promise<ActionItem | undefined> {
+    const result = await this.db.update(actionItems)
+      .set({ status })
+      .where(eq(actionItems.id, id))
+      .returning();
+    return result[0];
+  }
+
+  // Evidence methods
+  async getEvidenceByClaimKey(claimKey: string): Promise<Evidence | undefined> {
+    const result = await this.db.select().from(evidences)
+      .where(eq(evidences.claimKey, claimKey))
+      .limit(1);
+    return result[0];
+  }
+
+  async listEvidenceByPortal(portalId: string): Promise<Evidence[]> {
+    return await this.db.select().from(evidences)
+      .where(eq(evidences.portalId, portalId))
+      .orderBy(desc(evidences.dateObserved));
+  }
+
+  async getAllEvidences(): Promise<Evidence[]> {
+    return await this.db.select().from(evidences);
+  }
+
+  async upsertEvidence(insertEvidence: InsertEvidence): Promise<Evidence> {
+    const existing = await this.getEvidenceByClaimKey(insertEvidence.claimKey);
+    
+    if (existing) {
+      const result = await this.db.update(evidences)
+        .set({
+          ...insertEvidence,
+          dateObserved: new Date()
+        })
+        .where(eq(evidences.id, existing.id))
+        .returning();
+      return result[0];
+    } else {
+      const result = await this.db.insert(evidences).values(insertEvidence).returning();
+      return result[0];
+    }
+  }
+
+  async coverageForKeys(keys: string[]): Promise<{ total: number; evidenced: number; missingKeys: string[] }> {
+    const allEvidences = await this.getAllEvidences();
+    const evidenceKeys = allEvidences.map(e => e.claimKey);
+    const missingKeys = keys.filter(key => !evidenceKeys.includes(key));
+    
+    return {
+      total: keys.length,
+      evidenced: keys.length - missingKeys.length,
+      missingKeys
+    };
+  }
+
+  // News methods
+  async getNewsItem(id: string): Promise<NewsItem | undefined> {
+    const result = await this.db.select().from(newsItems).where(eq(newsItems.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getNewsForPortal(portalId: string, filters?: NewsFilters): Promise<{ items: NewsItem[]; nextCursor?: string }> {
+    // This is a simplified implementation - you may want to optimize with proper JSON queries
+    const allItems = await this.db.select().from(newsItems)
+      .orderBy(desc(newsItems.publishedAt));
+    
+    let items = allItems.filter(item => 
+      item.portals?.some(portal => portal.id === portalId) || false
+    );
+
+    // Apply filters (simplified)
+    if (filters?.topics && filters.topics.length > 0) {
+      items = items.filter(item => 
+        item.topics?.some(topic => filters.topics!.includes(topic)) || false
+      );
+    }
+
+    const limit = filters?.limit || 30;
+    return {
+      items: items.slice(0, limit),
+      nextCursor: items.length > limit ? `cursor_${limit}` : undefined
+    };
+  }
+
+  async getGlobalNews(filters?: GlobalNewsFilters): Promise<{ items: NewsItem[]; nextCursor?: string }> {
+    const items = await this.db.select().from(newsItems)
+      .orderBy(desc(newsItems.publishedAt));
+
+    const limit = filters?.limit || 50;
+    return {
+      items: items.slice(0, limit),
+      nextCursor: items.length > limit ? `cursor_${limit}` : undefined
+    };
+  }
+
+  async createNewsItem(insertNewsItem: InsertNewsItem): Promise<NewsItem> {
+    const result = await this.db.insert(newsItems).values(insertNewsItem).returning();
+    return result[0];
+  }
+
+  // Plans & Billing Methods
+  async getPlan(planKey: PlanKey): Promise<Plan | undefined> {
+    const result = await this.db.select().from(plans)
+      .where(eq(plans.planKey, planKey))
+      .limit(1);
+    return result[0];
+  }
+
+  async getAllPlans(): Promise<Plan[]> {
+    return await this.db.select().from(plans).orderBy(plans.sortOrder);
+  }
+
+  async createPlan(insertPlan: InsertPlan): Promise<Plan> {
+    const result = await this.db.insert(plans).values(insertPlan).returning();
+    return result[0];
+  }
+
+  async updateUserPlan(userId: string, planKey: PlanKey, features?: any): Promise<User | undefined> {
+    const plan = await this.getPlan(planKey);
+    if (!plan) return undefined;
+
+    const result = await this.db.update(users)
+      .set({
+        plan: planKey,
+        seatsLimit: plan.seatsIncluded,
+        features: features || plan.features,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    
+    return result[0];
+  }
+
+  async getUserWithFeatures(userId: string): Promise<User | undefined> {
+    return await this.getUser(userId);
+  }
+
+  // Billing Events
+  async createBillingEvent(insertEvent: InsertBillingEvent): Promise<BillingEvent> {
+    const result = await this.db.insert(billingEvents).values(insertEvent).returning();
+    return result[0];
+  }
+
+  async getBillingEventsByUser(userId: string): Promise<BillingEvent[]> {
+    return await this.db.select().from(billingEvents)
+      .where(eq(billingEvents.userId, userId))
+      .orderBy(desc(billingEvents.createdAt));
+  }
+
+  // Telemetry
+  async createTelemetryEvent(insertEvent: InsertTelemetryEvent): Promise<TelemetryEvent> {
+    const result = await this.db.insert(telemetryEvents).values(insertEvent).returning();
+    return result[0];
+  }
+
+  async getTelemetryEventsByUser(userId: string, limit: number = 100): Promise<TelemetryEvent[]> {
+    return await this.db.select().from(telemetryEvents)
+      .where(eq(telemetryEvents.userId, userId))
+      .orderBy(desc(telemetryEvents.createdAt))
+      .limit(limit);
+  }
+
+  // Forum Evidence
+  async getForumEvidence(portalId: string, country?: string, limit: number = 5): Promise<ForumEvidence[]> {
+    let query = this.db.select().from(forumEvidence)
+      .where(eq(forumEvidence.portalId, portalId));
+
+    if (country) {
+      query = query.where(and(
+        eq(forumEvidence.portalId, portalId),
+        eq(forumEvidence.country, country)
+      ) as any);
+    }
+
+    const results = await query.orderBy(desc(forumEvidence.confidence)).limit(limit);
+    return results;
+  }
+
+  async getForumDrivers(portalId: string, window: string = '90d'): Promise<{
+    positive: { driver: string; count: number }[];
+    negative: { driver: string; count: number }[];
+  }> {
+    const days = parseInt(window.replace('d', ''));
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - days);
+    
+    const forums = await this.db.select().from(forumEvidence)
+      .where(and(
+        eq(forumEvidence.portalId, portalId),
+        gte(forumEvidence.postedAt, cutoffDate)
+      ) as any);
+    
+    const positiveDrivers = new Map<string, number>();
+    const negativeDrivers = new Map<string, number>();
+    
+    for (const forum of forums) {
+      const driverMap = forum.sentiment === 'positive' ? positiveDrivers : 
+                        forum.sentiment === 'negative' ? negativeDrivers : null;
+      
+      if (driverMap && forum.drivers) {
+        for (const driver of forum.drivers) {
+          driverMap.set(driver, (driverMap.get(driver) || 0) + 1);
+        }
+      }
+    }
+    
+    const toArray = (map: Map<string, number>) => 
+      Array.from(map.entries())
+        .map(([driver, count]) => ({ driver, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 2);
+    
+    return {
+      positive: toArray(positiveDrivers),
+      negative: toArray(negativeDrivers)
+    };
+  }
+
+  async createForumEvidence(insertEvidence: InsertForumEvidence): Promise<ForumEvidence> {
+    const result = await this.db.insert(forumEvidence).values(insertEvidence).returning();
+    return result[0];
+  }
+}
+
+export const storage = new DbStorage();
