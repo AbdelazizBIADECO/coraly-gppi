@@ -22,6 +22,7 @@ import { PlanGate } from "@/components/paywall";
 import { useSession } from "@/hooks/useSession";
 import { ConfidenceBadge } from "@/components/ui/confidence-badge";
 import InvestorRiskCard from "@/components/investor/InvestorRiskCard";
+import { getPlanMetadata } from "@shared/planConfig";
 
 interface DashboardOverviewData {
   portfolioSummary: {
@@ -105,24 +106,50 @@ export default function Overview() {
     });
   };
 
-  // Mock heatmap data
-  const heatmapData = [
-    { label: "Dubai Marina", value: 93, country: "🇦🇪" },
-    { label: "UAE National", value: 92, country: "🇦🇪" },
-    { label: "JLT", value: 88, country: "🇦🇪" },
-    { label: "Qatar Central", value: 87, country: "🇶🇦" },
-    { label: "Abu Dhabi", value: 85, country: "🇦🇪" },
-    { label: "Sharjah", value: 76, country: "🇦🇪" },
-    { label: "Bahrain", value: 73, country: "🇧🇭" },
-    { label: "Riyadh", value: 71, country: "🇸🇦" },
-    { label: "KSA Central", value: 68, country: "🇸🇦" },
-    { label: "Jeddah", value: 65, country: "🇸🇦" },
-    { label: "Cairo", value: 52, country: "🇪🇬" },
-    { label: "Alexandria", value: 41, country: "🇪🇬" },
-    { label: "Egypt North", value: 45, country: "🇪🇬" },
-    { label: "Kuwait City", value: 78, country: "🇰🇼" },
-    { label: "Oman", value: 71, country: "🇴🇲" }
-  ];
+  // Generate heatmap data from snapshots (already filtered to allowed portals by API)
+  const heatmapData = (() => {
+    if (!dashboardData?.snapshots || !portals) return [];
+    
+    const countryFlags: Record<string, string> = {
+      'AE': '🇦🇪', 'QA': '🇶🇦', 'BH': '🇧🇭', 'SA': '🇸🇦', 
+      'EG': '🇪🇬', 'KW': '🇰🇼', 'OM': '🇴🇲', 'US': '🇺🇸',
+      'GB': '🇬🇧', 'FR': '🇫🇷', 'DE': '🇩🇪', 'ES': '🇪🇸'
+    };
+    
+    return dashboardData.snapshots
+      .map((snapshot: any) => {
+        const portal = portals.find(p => p.id === snapshot.portalId);
+        if (!portal) return null;
+        
+        // Calculate composite score from available metrics (simplified GPPI)
+        // Treat null/undefined as missing, but 0 as valid
+        const lqi = snapshot?.lqi?.score ?? null;
+        const mei = snapshot?.mei?.score ?? null;
+        const dshi = snapshot?.dshi?.score ?? null;
+        const pfos = snapshot?.pfos?.score ?? null;
+        
+        // Skip if no metrics available at all
+        if (lqi === null && mei === null && dshi === null && pfos === null) {
+          return null;
+        }
+        
+        // Calculate composite score (0 is a valid score)
+        const compositeScore = Math.round(
+          ((lqi ?? 0) * 0.3 + (mei ?? 0) * 0.3 + (dshi ?? 0) * 0.2 + (pfos ?? 0) * 0.2)
+        );
+        
+        return {
+          label: portal.name,
+          value: compositeScore,
+          country: countryFlags[portal.countryCode] || '🌍'
+        };
+      })
+      .filter((item): item is { label: string; value: number; country: string } => 
+        item !== null
+      )
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 15);
+  })();
 
   // Render the overview content
   const OverviewContent = () => (
@@ -135,13 +162,29 @@ export default function Overview() {
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h1 className="text-2xl font-bold text-foreground" data-testid="welcome-title">
-                    Welcome back, John
+                    Welcome back, {user?.username || 'User'}
                   </h1>
                   <p className="text-muted-foreground">Here's your marketplace performance overview</p>
                 </div>
                 <div className="text-right">
                   <div className="text-sm text-muted-foreground">Last updated</div>
-                  <div className="text-sm font-medium text-foreground">2 hours ago</div>
+                  <div className="text-sm font-medium text-foreground">
+                    {(() => {
+                      const timestamps = dashboardData?.snapshots?.map((s: any) => new Date(s.asOf).getTime()).filter(Boolean) || [];
+                      const latest = timestamps.length > 0 ? Math.max(...timestamps) : null;
+                      if (!latest) return 'N/A';
+                      
+                      const now = Date.now();
+                      const diff = now - latest;
+                      const hours = Math.floor(diff / (1000 * 60 * 60));
+                      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                      
+                      if (hours < 1) return 'Just now';
+                      if (hours < 24) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+                      if (days < 7) return `${days} day${days > 1 ? 's' : ''} ago`;
+                      return new Date(latest).toLocaleDateString();
+                    })()}
+                  </div>
                 </div>
               </div>
               
@@ -173,25 +216,37 @@ export default function Overview() {
           <Card>
             <CardContent className="p-6">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="font-semibold text-foreground">Enterprise Plan</h2>
-                <Badge variant="secondary" className="bg-green-50 text-green-700 border-green-200">
-                  Active
+                <h2 className="font-semibold text-foreground">
+                  {user?.plan ? getPlanMetadata(user.plan as any).name : 'Free'} Plan
+                </h2>
+                <Badge variant="secondary" className="bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800">
+                  {user?.subscriptionStatus === 'active' ? 'Active' : user?.subscriptionStatus || 'Active'}
                 </Badge>
               </div>
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Portfolio Analysis</span>
-                  <span className="text-foreground">Unlimited</span>
+                  <span className="text-muted-foreground">Portals Monitored</span>
+                  <span className="text-foreground">
+                    {portfolioSummary.portalsMonitored}/{(user?.features?.maxCompetitors ?? 0) + 1}
+                  </span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Brand tracking</span>
-                  <span className="text-foreground">40/50</span>
+                  <span className="text-muted-foreground">Seats</span>
+                  <span className="text-foreground">{user?.seatsUsed ?? 0}/{user?.seatsLimit ?? 0}</span>
                 </div>
               </div>
-              <Progress value={75} className="mt-4" />
+              <Progress value={
+                (user?.seatsLimit ?? 0) > 0 
+                  ? ((user?.seatsUsed ?? 0) / (user?.seatsLimit ?? 0)) * 100 
+                  : 0
+              } className="mt-4" />
               <div className="flex justify-between text-xs text-muted-foreground mt-2">
-                <span>75% used</span>
-                <span>Renews Jan 15</span>
+                <span>
+                  {(user?.seatsLimit ?? 0) > 0 
+                    ? Math.round(((user?.seatsUsed ?? 0) / (user?.seatsLimit ?? 0)) * 100) 
+                    : 0}% used
+                </span>
+                <span>Status: {user?.subscriptionStatus ?? 'Active'}</span>
               </div>
             </CardContent>
           </Card>
