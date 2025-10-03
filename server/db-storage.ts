@@ -34,8 +34,7 @@ export class DbStorage implements IStorage {
     const features = insertUser.features || getPlanFeatures(plan);
     
     const [user] = await db.insert(users).values({
-      username: insertUser.username,
-      email: insertUser.email,
+      ...insertUser,
       password: hashedPassword,
       role: insertUser.role || "viewer",
       plan,

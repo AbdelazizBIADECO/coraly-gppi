@@ -1,9 +1,28 @@
 import { DbStorage } from "./db-storage";
+import { db } from "./db";
+import { sql } from "drizzle-orm";
 
 const storage = new DbStorage();
 
 async function seed() {
   console.log("🌱 Seeding database...");
+
+  // Clear existing data (in correct order due to foreign key constraints)
+  console.log("Clearing existing data...");
+  await db.execute(sql`TRUNCATE TABLE telemetry_events CASCADE`);
+  await db.execute(sql`TRUNCATE TABLE billing_events CASCADE`);
+  await db.execute(sql`TRUNCATE TABLE forum_evidence CASCADE`);
+  await db.execute(sql`TRUNCATE TABLE news_items CASCADE`);
+  await db.execute(sql`TRUNCATE TABLE evidences CASCADE`);
+  await db.execute(sql`TRUNCATE TABLE action_items CASCADE`);
+  await db.execute(sql`TRUNCATE TABLE marketplace_profiles CASCADE`);
+  await db.execute(sql`TRUNCATE TABLE risk_assessments CASCADE`);
+  await db.execute(sql`TRUNCATE TABLE portfolios CASCADE`);
+  await db.execute(sql`TRUNCATE TABLE snapshots CASCADE`);
+  await db.execute(sql`TRUNCATE TABLE portals CASCADE`);
+  await db.execute(sql`TRUNCATE TABLE brands CASCADE`);
+  await db.execute(sql`TRUNCATE TABLE plans CASCADE`);
+  await db.execute(sql`TRUNCATE TABLE users CASCADE`);
 
   // Create sample brands
   console.log("Creating brands...");
@@ -774,7 +793,7 @@ async function seed() {
     regions: ["GLOBAL"],
     countries: ["US", "GB", "SG"],
     rankScore: 0.78,
-    clusterId: "cluster_proptech_funding_001",
+    clusterId: "cluster_proptech_001",
     clusterSize: 4,
     flags: { breaking: false }
   });
