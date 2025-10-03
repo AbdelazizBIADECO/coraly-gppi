@@ -14,6 +14,7 @@ export const users = pgTable("users", {
   seatsLimit: integer("seats_limit").notNull().default(1),
   billingEmail: text("billing_email"),
   stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
   subscriptionStatus: text("subscription_status").default("active"), // active, past_due, canceled, paused
   subscriptionEndsAt: timestamp("subscription_ends_at"),
   features: jsonb("features").$type<{

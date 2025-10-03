@@ -27,6 +27,8 @@ import PlanTester from "@/pages/plan-tester";
 import ExecutiveScorecard from "@/pages/executive-scorecard";
 import AuthPage from "@/pages/auth";
 import Profile from "@/pages/profile";
+import CheckoutSuccess from "@/pages/CheckoutSuccess";
+import CheckoutCancel from "@/pages/CheckoutCancel";
 import NotFound from "@/pages/not-found";
 import { useEffect } from "react";
 
@@ -89,7 +91,14 @@ function ProtectedRoutes() {
 }
 
 function Router() {
-  return <ProtectedRoutes />;
+  return (
+    <Switch>
+      <Route path="/auth" component={AuthPage} />
+      <Route path="/checkout/success" component={CheckoutSuccess} />
+      <Route path="/checkout/cancel" component={CheckoutCancel} />
+      <Route component={ProtectedRoutes} />
+    </Switch>
+  );
 }
 
 function App() {

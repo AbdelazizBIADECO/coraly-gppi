@@ -3,6 +3,14 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertBrandSchema, insertPortalSchema, insertPortfolioSchema, insertSnapshotSchema, insertMarketplaceProfileSchema, insertRiskAssessmentSchema, insertActionItemSchema, insertEvidenceSchema, insertNewsItemSchema, insertPlanSchema, insertBillingEventSchema, insertTelemetryEventSchema, type PlanKey } from "@shared/schema";
 import { z } from "zod";
+import Stripe from "stripe";
+
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+}
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: "2024-11-20.acacia",
+});
 
 declare module 'express-session' {
   interface SessionData {
@@ -1347,6 +1355,167 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch user features" });
+    }
+  });
+
+  // Stripe Checkout Session Creation
+  app.post("/api/checkout/create-session", async (req: Request, res: Response) => {
+    if (!req.session.userId) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+
+    try {
+      const { planKey, plan } = req.body;
+      const targetPlanKey = planKey || plan;
+      
+      if (!targetPlanKey) {
+        return res.status(400).json({ message: "Plan key is required" });
+      }
+
+      const user = await storage.getUserById(req.session.userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const selectedPlan = await storage.getPlan(targetPlanKey as PlanKey);
+      if (!selectedPlan) {
+        return res.status(404).json({ message: "Plan not found" });
+      }
+
+      // Create or get Stripe customer
+      let customerId = user.stripeCustomerId;
+      if (!customerId) {
+        const customer = await stripe.customers.create({
+          email: user.email,
+          metadata: {
+            userId: user.id,
+            username: user.username,
+          },
+        });
+        customerId = customer.id;
+        await storage.updateUser(user.id, { stripeCustomerId: customerId });
+      }
+
+      // Create Checkout Session
+      const session = await stripe.checkout.sessions.create({
+        customer: customerId,
+        payment_method_types: ['card'],
+        line_items: [
+          {
+            price_data: {
+              currency: 'usd',
+              product_data: {
+                name: `${selectedPlan.name} Plan`,
+                description: selectedPlan.description || undefined,
+              },
+              recurring: {
+                interval: 'year',
+              },
+              unit_amount: 1200000, // $12,000 in cents for annual subscription
+            },
+            quantity: 1,
+          },
+        ],
+        mode: 'subscription',
+        success_url: `${process.env.REPLIT_DEV_DOMAIN || 'http://localhost:5000'}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${process.env.REPLIT_DEV_DOMAIN || 'http://localhost:5000'}/checkout/cancel`,
+        metadata: {
+          userId: user.id,
+          planKey: targetPlanKey,
+        },
+      });
+
+      res.json({ sessionId: session.id, url: session.url });
+    } catch (error: any) {
+      console.error("Checkout session creation error:", error);
+      res.status(500).json({ message: "Failed to create checkout session", error: error.message });
+    }
+  });
+
+  // Stripe Webhook Handler
+  app.post("/api/webhooks/stripe", async (req: Request, res: Response) => {
+    const sig = req.headers['stripe-signature'];
+
+    if (!sig) {
+      return res.status(400).send('No signature provided');
+    }
+
+    // STRIPE_WEBHOOK_SECRET is required for production security
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+    if (!webhookSecret) {
+      console.error('STRIPE_WEBHOOK_SECRET is not set - webhooks cannot be verified');
+      return res.status(500).send('Webhook configuration error');
+    }
+
+    let event: Stripe.Event;
+
+    try {
+      // Verify the event came from Stripe using the raw body
+      event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
+    } catch (err: any) {
+      console.error('Webhook signature verification failed:', err.message);
+      return res.status(400).send(`Webhook Error: ${err.message}`);
+    }
+
+    try {
+      switch (event.type) {
+        case 'checkout.session.completed': {
+          const session = event.data.object as Stripe.Checkout.Session;
+          const userId = session.metadata?.userId;
+          const planKey = session.metadata?.planKey as PlanKey;
+
+          if (userId && planKey) {
+            const plan = await storage.getPlan(planKey);
+            if (plan) {
+              await storage.updateUser(userId, {
+                plan: planKey,
+                features: plan.features,
+                seatsLimit: plan.seatsIncluded,
+                stripeSubscriptionId: session.subscription as string,
+                subscriptionStatus: 'active',
+              });
+
+              await storage.createBillingEvent({
+                userId,
+                eventType: 'payment_succeeded',
+                planKey,
+                stripeSessionId: session.id,
+                amount: session.amount_total,
+                currency: 'USD',
+                metadata: { subscriptionId: session.subscription },
+              });
+
+              console.log(`User ${userId} upgraded to ${planKey}`);
+            }
+          }
+          break;
+        }
+
+        case 'customer.subscription.updated':
+        case 'customer.subscription.deleted': {
+          const subscription = event.data.object as Stripe.Subscription;
+          const userId = subscription.metadata?.userId;
+
+          if (userId) {
+            const status = subscription.status === 'active' ? 'active' :
+                          subscription.status === 'past_due' ? 'past_due' :
+                          subscription.status === 'canceled' ? 'canceled' : 'paused';
+
+            await storage.updateUser(userId, {
+              subscriptionStatus: status,
+              subscriptionEndsAt: subscription.cancel_at ? new Date(subscription.cancel_at * 1000) : null,
+            });
+
+            console.log(`Subscription ${subscription.id} status updated to ${status}`);
+          }
+          break;
+        }
+      }
+
+      res.json({ received: true });
+    } catch (error: any) {
+      console.error('Webhook processing error:', error);
+      res.status(500).json({ message: 'Webhook processing failed' });
     }
   });
 

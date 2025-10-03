@@ -2,7 +2,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Check, Lock, Sparkles, TrendingUp, Globe, Zap } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import type { Plan } from "@shared/schema";
 
 export interface UpsellModalProps {
@@ -90,17 +92,37 @@ export default function UpsellModal({
   onUpgrade 
 }: UpsellModalProps) {
   const content = FEATURE_CONTENT[variant];
+  const { toast } = useToast();
 
   const { data: nextPlan, isLoading, isError } = useQuery<Plan>({
     queryKey: [`/api/plans/next/${currentPlan}`],
     enabled: isOpen,
   });
 
+  const checkoutMutation = useMutation({
+    mutationFn: async (planKey: string) => {
+      const response = await apiRequest("POST", "/api/checkout/create-session", { planKey });
+      return response.json();
+    },
+    onSuccess: (data: { url: string }) => {
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Checkout Error",
+        description: error.message || "Failed to start checkout process",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleUpgrade = () => {
     if (nextPlan) {
+      checkoutMutation.mutate(nextPlan.planKey);
       onUpgrade?.(nextPlan.planKey);
     }
-    onClose();
   };
 
   const dynamicFeatures = nextPlan?.featureDescriptions?.[variant as keyof typeof nextPlan.featureDescriptions] || [];
@@ -184,9 +206,10 @@ export default function UpsellModal({
             <Button 
               onClick={handleUpgrade}
               className="flex-1"
+              disabled={checkoutMutation.isPending}
               data-testid="button-upgrade-plan"
             >
-              Upgrade Now
+              {checkoutMutation.isPending ? "Processing..." : "Upgrade Now"}
             </Button>
           </div>
         </div>
