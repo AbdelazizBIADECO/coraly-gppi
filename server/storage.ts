@@ -2138,4 +2138,10 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+import { DbStorage } from "./db-storage";
+
+// Export DbStorage instance for database-backed storage
+export const storage = new DbStorage();
+
+// Keep MemStorage class for reference/rollback if needed
+// export const storage = new MemStorage();
