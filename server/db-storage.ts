@@ -231,15 +231,15 @@ export class DbStorage implements IStorage {
       .$dynamic();
 
     if (filters?.topics && filters.topics.length > 0) {
-      query = query.where(sql`${newsItems.topics}::jsonb ?| array[${filters.topics.map(t => `'${t}'`).join(',')}]`);
+      query = query.where(sql`${newsItems.topics}::jsonb ?| ${sql.array(filters.topics)}`);
     }
 
     if (filters?.regions && filters.regions.length > 0) {
-      query = query.where(sql`${newsItems.regions}::jsonb ?| array[${filters.regions.map(r => `'${r}'`).join(',')}]`);
+      query = query.where(sql`${newsItems.regions}::jsonb ?| ${sql.array(filters.regions)}`);
     }
 
     if (filters?.countries && filters.countries.length > 0) {
-      query = query.where(sql`${newsItems.countries}::jsonb ?| array[${filters.countries.map(c => `'${c}'`).join(',')}]`);
+      query = query.where(sql`${newsItems.countries}::jsonb ?| ${sql.array(filters.countries)}`);
     }
 
     if (filters?.since) {
@@ -267,22 +267,22 @@ export class DbStorage implements IStorage {
     let query = db.select().from(newsItems).$dynamic();
 
     if (filters?.regions && filters.regions.length > 0) {
-      query = query.where(sql`${newsItems.regions}::jsonb ?| array[${filters.regions.map(r => `'${r}'`).join(',')}]`);
+      query = query.where(sql`${newsItems.regions}::jsonb ?| ${sql.array(filters.regions)}`);
     }
 
     if (filters?.countries && filters.countries.length > 0) {
-      query = query.where(sql`${newsItems.countries}::jsonb ?| array[${filters.countries.map(c => `'${c}'`).join(',')}]`);
+      query = query.where(sql`${newsItems.countries}::jsonb ?| ${sql.array(filters.countries)}`);
     }
 
     if (filters?.portals && filters.portals.length > 0) {
       query = query.where(sql`EXISTS (
         SELECT 1 FROM jsonb_array_elements(${newsItems.portals}) AS p
-        WHERE p->>'id' IN (${filters.portals.map(pid => `'${pid}'`).join(',')})
+        WHERE p->>'id' = ANY(${sql.array(filters.portals)})
       )`);
     }
 
     if (filters?.topics && filters.topics.length > 0) {
-      query = query.where(sql`${newsItems.topics}::jsonb ?| array[${filters.topics.map(t => `'${t}'`).join(',')}]`);
+      query = query.where(sql`${newsItems.topics}::jsonb ?| ${sql.array(filters.topics)}`);
     }
 
     const sort = filters?.sort || 'new';
