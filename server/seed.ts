@@ -602,6 +602,205 @@ async function seed() {
     howToFix: "Optimize image loading and reduce layout shifts on mobile devices"
   });
 
+  // Create evidence for Property Finder
+  console.log("Creating evidence...");
+  await storage.upsertEvidence({
+    id: "evidence-1",
+    portalId: "portal-1",
+    claimKey: "marketplaceProfile:portal-1:funding.raisedToDate",
+    sourceUrl: "https://crunchbase.com/organization/property-finder",
+    sourceType: "vendor",
+    claimText: "Property Finder Group has raised $755M total funding to date",
+    snippet: "Property Finder has completed multiple funding rounds totaling $755 million in equity financing since its founding in 2005.",
+    confidenceLevel: 0.95,
+    dateObserved: new Date(),
+    verificationStatus: "analyst-verified",
+    tags: ["funding", "crunchbase", "total-raised"]
+  });
+
+  await storage.upsertEvidence({
+    id: "evidence-2",
+    portalId: "portal-1",
+    claimKey: "marketplaceProfile:portal-1:funding.lastRound.amount",
+    sourceUrl: "https://techcrunch.com/2025/09/15/property-finder-raises-525m",
+    sourceType: "news",
+    claimText: "Property Finder raises $525M in latest Series D funding round",
+    snippet: "The Dubai-based real estate platform announced today it has secured $525 million in Series D funding, marking one of the largest proptech rounds in MENA.",
+    confidenceLevel: 0.98,
+    dateObserved: new Date(),
+    verificationStatus: "analyst-verified",
+    tags: ["funding", "series-d", "latest-round"]
+  });
+
+  await storage.upsertEvidence({
+    id: "evidence-3",
+    portalId: "portal-1",
+    claimKey: "marketplaceProfile:portal-1:funding.valuation",
+    sourceUrl: "https://bloomberg.com/news/property-finder-valuation-2b",
+    sourceType: "news",
+    claimText: "Property Finder valued at $2.0B following latest funding round",
+    snippet: "Sources close to the deal confirm Property Finder's valuation has reached $2.0 billion, representing a 25% increase from the previous round.",
+    confidenceLevel: 0.90,
+    dateObserved: new Date(),
+    verificationStatus: "machine-verified",
+    tags: ["valuation", "2-billion", "post-money"]
+  });
+
+  await storage.upsertEvidence({
+    id: "evidence-4",
+    portalId: "portal-1",
+    claimKey: "marketplaceProfile:portal-1:employees.size",
+    sourceUrl: "https://linkedin.com/company/property-finder",
+    sourceType: "site-scrape",
+    claimText: "Property Finder Group employs 500-1000 people",
+    snippet: "Company size: 501-1,000 employees as listed on LinkedIn company profile, last updated September 2025.",
+    confidenceLevel: 0.85,
+    dateObserved: new Date(),
+    verificationStatus: "machine-verified",
+    tags: ["employees", "linkedin", "headcount"]
+  });
+
+  // Evidence for OLX Brasil
+  await storage.upsertEvidence({
+    id: "evidence-5",
+    portalId: "portal-3",
+    claimKey: "marketplaceProfile:portal-3:funding.raisedToDate",
+    sourceUrl: "https://www.cade.gov.br/decisoes/2020/grupo-zap-acquisition",
+    sourceType: "news",
+    claimText: "OLX Brasil (Grupo OLX) acquired Grupo ZAP for R$2.9B in 2020 through 50/50 JV funding",
+    snippet: "The acquisition of Grupo ZAP by OLX Group and Adevinta joint venture was completed for R$2.9 billion, financed equally by both JV partners.",
+    confidenceLevel: 0.92,
+    dateObserved: new Date(),
+    verificationStatus: "analyst-verified",
+    tags: ["funding", "acquisition", "grupo-zap"]
+  });
+
+  await storage.upsertEvidence({
+    id: "evidence-6",
+    portalId: "portal-3",
+    claimKey: "marketplaceProfile:portal-3:funding.valuation",
+    sourceUrl: "https://www.prosus.com/investor-relations/fy25-commentary",
+    sourceType: "vendor",
+    claimText: "OLX Brasil valuation reflects margin restoration focus from FY25 trough with scaled category leadership",
+    snippet: "The joint venture structure prioritizes margin restoration and sustainable growth over explicit valuation metrics during the current market consolidation phase.",
+    confidenceLevel: 0.75,
+    dateObserved: new Date(),
+    verificationStatus: "machine-verified",
+    tags: ["valuation", "jv-structure", "margin-focus"]
+  });
+
+  // Create news items
+  console.log("Creating news items...");
+  await storage.createNewsItem({
+    id: "news_2025-09-28_pf_legal_001",
+    title: "Property Finder Faces Regulatory Review Over Market Dominance Claims",
+    summary: "The UAE's Competition Authority announced a preliminary investigation into Property Finder's market practices following complaints from smaller real estate platforms about anti-competitive behavior in listing distribution.",
+    sourceName: "Arabian Business",
+    sourceUrl: "https://arabianbusiness.com/industries/real-estate/property-finder-regulatory-review-2025",
+    isPaywalled: false,
+    publishedAt: new Date("2025-09-28T09:15:00Z"),
+    firstSeenAt: new Date("2025-09-28T09:20:00Z"),
+    lang: "en",
+    originalLang: "en",
+    topics: ["legal", "regulation", "competition"],
+    entities: ["Property Finder", "UAE Competition Authority"],
+    portals: [{ id: "portal-1", match_reason: "exact_name", confidence: 0.98 }],
+    regions: ["MENA"],
+    countries: ["AE"],
+    rankScore: 0.87,
+    clusterId: "cluster_pf_legal_001",
+    clusterSize: 3,
+    flags: { breaking: true, affects_user_portal: true }
+  });
+
+  await storage.createNewsItem({
+    id: "news_2025-09-26_bayut_product_001",
+    title: "Bayut Launches AI-Powered Property Valuation Tool for UAE Market",
+    summary: "Bayut unveiled its new artificial intelligence platform that provides instant property valuations using machine learning algorithms trained on historical transaction data and market trends across Dubai and Abu Dhabi.",
+    sourceName: "TechCrunch Middle East",
+    sourceUrl: "https://techcrunch.com/2025/09/26/bayut-ai-valuation-tool-uae/",
+    isPaywalled: false,
+    publishedAt: new Date("2025-09-26T14:30:00Z"),
+    firstSeenAt: new Date("2025-09-26T14:35:00Z"),
+    lang: "en",
+    originalLang: "en",
+    topics: ["product", "ai", "innovation"],
+    entities: ["Bayut", "AI", "Dubai", "Abu Dhabi"],
+    portals: [{ id: "portal-2", match_reason: "exact_name", confidence: 0.96 }],
+    regions: ["MENA"],
+    countries: ["AE"],
+    rankScore: 0.72,
+    clusterId: "cluster_bayut_ai_001",
+    clusterSize: 1,
+    flags: { affects_user_portal: true }
+  });
+
+  await storage.createNewsItem({
+    id: "news_2025-09-25_olx_global_001",
+    title: "OLX Group Reports 15% Growth in Real Estate Listings Across Latin America",
+    summary: "OLX Group announced strong performance in Q3 2025 with real estate vertical showing 15% year-over-year growth in active listings, driven by expansion in Brazil, Argentina, and Colombia markets.",
+    sourceName: "Reuters",
+    sourceUrl: "https://reuters.com/business/olx-group-q3-growth-latam-real-estate-2025",
+    isPaywalled: true,
+    publishedAt: new Date("2025-09-25T11:45:00Z"),
+    firstSeenAt: new Date("2025-09-25T11:50:00Z"),
+    lang: "en",
+    originalLang: "en",
+    topics: ["earnings", "growth", "expansion"],
+    entities: ["OLX Group", "Brazil", "Argentina", "Colombia"],
+    portals: [{ id: "portal-3", match_reason: "brand_match", confidence: 0.89 }],
+    regions: ["LATAM"],
+    countries: ["BR", "AR", "CO"],
+    rankScore: 0.64,
+    clusterId: "cluster_olx_earnings_001",
+    clusterSize: 2,
+    flags: { affects_user_portal: true }
+  });
+
+  await storage.createNewsItem({
+    id: "news_2025-09-27_industry_market_001",
+    title: "Global PropTech Investment Reaches $8.2B in Q3 2025, Led by Portal Acquisitions",
+    summary: "Venture capital investment in property technology companies hit a quarterly record of $8.2 billion, with major portal acquisitions and AI-driven platforms attracting the largest funding rounds across North America, Europe, and Asia-Pacific markets.",
+    sourceName: "PitchBook",
+    sourceUrl: "https://pitchbook.com/news/articles/proptech-investment-q3-2025-record",
+    isPaywalled: true,
+    publishedAt: new Date("2025-09-27T16:20:00Z"),
+    firstSeenAt: new Date("2025-09-27T16:25:00Z"),
+    lang: "en",
+    originalLang: "en",
+    topics: ["funding", "m&a", "industry"],
+    entities: ["PropTech", "Venture Capital"],
+    portals: [],
+    regions: ["GLOBAL"],
+    countries: ["US", "GB", "SG"],
+    rankScore: 0.78,
+    clusterId: "cluster_proptech_funding_001",
+    clusterSize: 4,
+    flags: { breaking: false }
+  });
+
+  await storage.createNewsItem({
+    id: "news_2025-09-24_eu_regulation_001",
+    title: "EU Proposes New Digital Services Act Requirements for Real Estate Platforms",
+    summary: "The European Commission released draft regulations requiring property portals with over 10 million monthly users to implement enhanced transparency measures for listing authenticity, pricing accuracy, and agent verification starting January 2026.",
+    sourceName: "European Commission",
+    sourceUrl: "https://ec.europa.eu/commission/presscorner/detail/en/IP_25_4567",
+    isPaywalled: false,
+    publishedAt: new Date("2025-09-24T08:00:00Z"),
+    firstSeenAt: new Date("2025-09-24T08:05:00Z"),
+    lang: "en",
+    originalLang: "en",
+    topics: ["legal", "regulation", "compliance"],
+    entities: ["European Commission", "DSA"],
+    portals: [],
+    regions: ["EMEA"],
+    countries: ["GB", "DE", "FR", "ES", "IT"],
+    rankScore: 0.91,
+    clusterId: "cluster_eu_dsa_001",
+    clusterSize: 6,
+    flags: { breaking: true }
+  });
+
   console.log("✅ Database seeded successfully!");
 }
 
