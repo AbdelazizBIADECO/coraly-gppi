@@ -3,15 +3,6 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertBrandSchema, insertPortalSchema, insertPortfolioSchema, insertSnapshotSchema, insertMarketplaceProfileSchema, insertRiskAssessmentSchema, insertActionItemSchema, insertEvidenceSchema, insertNewsItemSchema, insertPlanSchema, insertBillingEventSchema, insertTelemetryEventSchema, type PlanKey } from "@shared/schema";
 import { z } from "zod";
-import Stripe from "stripe";
-
-// Initialize Stripe - from javascript_stripe blueprint
-if (!process.env.STRIPE_SECRET_KEY) {
-  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
-}
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2024-11-20.acacia",
-});
 
 declare module 'express-session' {
   interface SessionData {
@@ -1156,94 +1147,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Stripe Checkout - adapted from javascript_stripe blueprint
   app.post("/api/billing/checkout", async (req, res) => {
     try {
-      if (!req.session.userId) {
-        return res.status(401).json({ message: "Not authenticated" });
-      }
-
       const bodySchema = z.object({
-        planKey: z.enum(['free', 'pro_single', 'pro_country', 'regional_global']),
+        plan: z.enum(['free', 'pro_single', 'pro_country', 'regional_global']),
+        portal_id: z.string().optional(),
+        user_id: z.string().optional().default("user-1") // For demo, in production from session
       });
 
-      const { planKey } = bodySchema.parse(req.body);
+      const { plan, portal_id, user_id } = bodySchema.parse(req.body);
       
-      const user = await storage.getUserById(req.session.userId);
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      // Get plan details
-      const planDetails = await storage.getPlan(planKey);
+      // Get plan details for pricing
+      const planDetails = await storage.getPlan(plan);
       if (!planDetails) {
         return res.status(404).json({ message: "Plan not found" });
       }
 
-      // For free plan, just update directly
-      if (planKey === 'free') {
-        await storage.updateUserPlan(user.id, planKey, planDetails.features);
-        return res.json({ success: true, requiresPayment: false });
-      }
-
-      // Create Stripe Checkout Session
-      const origin = req.headers.origin || 'http://localhost:5000';
+      const sessionId = `cs_${Date.now()}`;
       
-      const session = await stripe.checkout.sessions.create({
-        mode: 'subscription',
-        customer_email: user.email,
-        line_items: [
-          {
-            price_data: {
-              currency: 'usd',
-              product_data: {
-                name: `${planDetails.name} Plan`,
-                description: planDetails.description || '',
-              },
-              recurring: {
-                interval: 'year',
-              },
-              // For demo - extract price from priceAnchor or use default
-              unit_amount: planKey === 'pro_single' ? 1200000 : // $12,000/yr
-                            planKey === 'pro_country' ? 3000000 : // $30,000/yr
-                            planKey === 'regional_global' ? 7500000 : // $75,000/yr
-                            100000, // $1,000 default
-            },
-            quantity: 1,
-          },
-        ],
-        success_url: `${origin}/upgrade-success?session_id={CHECKOUT_SESSION_ID}&plan=${planKey}`,
-        cancel_url: `${origin}/`,
-        metadata: {
-          userId: user.id,
-          planKey: planKey,
-        },
-      });
-
-      // Log billing event
+      // Create billing event for checkout initiation
       await storage.createBillingEvent({
-        userId: user.id,
+        userId: user_id,
         eventType: "checkout_initiated",
-        planKey: planKey,
-        stripeSessionId: session.id,
-        amount: null,
+        planKey: plan,
+        stripeSessionId: sessionId,
+        amount: plan === 'free' ? 0 : null, // Would be actual price in production
         currency: "USD",
         metadata: { 
+          portal_id, 
           plan_name: planDetails.name,
+          initiated_at: new Date().toISOString()
         }
       });
 
-      res.json({ 
-        sessionId: session.id,
-        url: session.url,
-        requiresPayment: true
-      });
-    } catch (error: any) {
-      console.error("Checkout error:", error);
+      // Return checkout session (mock for demo)
+      const checkoutSession = {
+        id: sessionId,
+        url: plan === 'free' ? null : `https://checkout.stripe.com/mock-session?plan=${plan}`,
+        mode: plan === 'free' ? 'setup' : 'subscription',
+        success_url: `${req.headers.origin}/billing/success`,
+        cancel_url: `${req.headers.origin}/billing/cancel`,
+        metadata: { plan, portal_id }
+      };
+
+      res.json(checkoutSession);
+    } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Invalid checkout request", errors: error.errors });
       }
-      res.status(500).json({ message: "Failed to create checkout session", error: error.message });
+      res.status(500).json({ message: "Failed to create checkout session" });
     }
   });
 

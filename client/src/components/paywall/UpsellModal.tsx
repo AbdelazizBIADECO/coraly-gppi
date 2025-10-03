@@ -96,43 +96,11 @@ export default function UpsellModal({
     enabled: isOpen,
   });
 
-  const handleUpgrade = async () => {
-    if (!nextPlan) return;
-    
-    try {
-      console.log('Attempting upgrade with plan:', nextPlan);
-      console.log('Sending planKey:', nextPlan.planKey);
-      
-      // Call Stripe checkout endpoint
-      const response = await fetch('/api/billing/checkout', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          planKey: nextPlan.planKey,
-        }),
-      });
-
-      const data = await response.json();
-      console.log('Checkout response:', data);
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to create checkout session');
-      }
-      
-      if (data.requiresPayment && data.url) {
-        // Redirect to Stripe Checkout
-        window.location.href = data.url;
-      } else {
-        // Free plan or no payment required
-        onUpgrade?.(nextPlan.planKey);
-        onClose();
-      }
-    } catch (error) {
-      console.error('Upgrade error:', error);
-      alert('Failed to start checkout: ' + (error instanceof Error ? error.message : 'Unknown error'));
+  const handleUpgrade = () => {
+    if (nextPlan) {
+      onUpgrade?.(nextPlan.planKey);
     }
+    onClose();
   };
 
   const dynamicFeatures = nextPlan?.featureDescriptions?.[variant as keyof typeof nextPlan.featureDescriptions] || [];

@@ -27,7 +27,6 @@ import PlanTester from "@/pages/plan-tester";
 import ExecutiveScorecard from "@/pages/executive-scorecard";
 import AuthPage from "@/pages/auth";
 import Profile from "@/pages/profile";
-import UpgradeSuccess from "@/pages/UpgradeSuccess";
 import NotFound from "@/pages/not-found";
 import { useEffect } from "react";
 
@@ -77,7 +76,6 @@ function ProtectedRoutes() {
         <Route path="/news/global" component={GlobalNews} />
         <Route path="/plan-tester" component={PlanTester} />
         <Route path="/executive-scorecard" component={ExecutiveScorecard} />
-        <Route path="/upgrade-success" component={UpgradeSuccess} />
         <Route path="/lqi" component={LQI} />
         <Route path="/mei" component={MEI} />
         <Route path="/dshi" component={DSHI} />
