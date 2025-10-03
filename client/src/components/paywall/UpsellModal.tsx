@@ -100,6 +100,9 @@ export default function UpsellModal({
     if (!nextPlan) return;
     
     try {
+      console.log('Attempting upgrade with plan:', nextPlan);
+      console.log('Sending planKey:', nextPlan.planKey);
+      
       // Call Stripe checkout endpoint
       const response = await fetch('/api/billing/checkout', {
         method: 'POST',
@@ -111,11 +114,12 @@ export default function UpsellModal({
         }),
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to create checkout session');
-      }
-
       const data = await response.json();
+      console.log('Checkout response:', data);
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to create checkout session');
+      }
       
       if (data.requiresPayment && data.url) {
         // Redirect to Stripe Checkout
@@ -127,9 +131,7 @@ export default function UpsellModal({
       }
     } catch (error) {
       console.error('Upgrade error:', error);
-      // Fallback to original behavior
-      onUpgrade?.(nextPlan.planKey);
-      onClose();
+      alert('Failed to start checkout: ' + (error instanceof Error ? error.message : 'Unknown error'));
     }
   };
 
