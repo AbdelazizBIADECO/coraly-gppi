@@ -444,6 +444,164 @@ async function seed() {
     }
   });
 
+  // Create sample user
+  console.log("Creating user...");
+  const sampleUser = await storage.createUser({
+    id: "user-1",
+    username: "john.doe",
+    password: "hashed_password",
+    email: "john.doe@example.com",
+    role: "admin",
+    plan: "free",
+    seatsUsed: 1,
+    seatsLimit: 1,
+    billingEmail: null,
+    stripeCustomerId: null,
+    subscriptionStatus: "active",
+    subscriptionEndsAt: null,
+    features: {
+      news: false,
+      compare: false,
+      evidence: false,
+      cohortScope: 'country_only',
+      refreshCadence: 'none',
+      maxCompetitors: 0,
+      apiEnabled: false,
+      exportsEnabled: false
+    }
+  });
+
+  // Create sample plans
+  console.log("Creating plans...");
+  await storage.createPlan({
+    id: "plan-free",
+    name: "Free",
+    planKey: "free",
+    description: "Basic portal monitoring with limited features",
+    priceAnchor: "Free",
+    seatsIncluded: 1,
+    features: {
+      news: false,
+      compare: false,
+      evidence: false,
+      cohortScope: 'country_only',
+      refreshCadence: 'none',
+      maxCompetitors: 0,
+      apiEnabled: false,
+      exportsEnabled: false
+    },
+    isActive: true,
+    sortOrder: 1
+  });
+
+  await storage.createPlan({
+    id: "plan-pro",
+    name: "Pro",
+    planKey: "pro_single",
+    description: "Enhanced analytics with competitor comparisons",
+    priceAnchor: "Starting at $12k/yr",
+    seatsIncluded: 2,
+    features: {
+      news: true,
+      compare: true,
+      evidence: false,
+      cohortScope: 'limited',
+      refreshCadence: 'monthly',
+      maxCompetitors: 3,
+      apiEnabled: false,
+      exportsEnabled: true
+    },
+    isActive: true,
+    sortOrder: 2
+  });
+
+  await storage.createPlan({
+    id: "plan-country",
+    name: "Country",
+    planKey: "pro_country",
+    description: "Full country-wide market intelligence",
+    priceAnchor: "$30k–$60k/yr",
+    seatsIncluded: 5,
+    features: {
+      news: true,
+      compare: true,
+      evidence: true,
+      cohortScope: 'country_region',
+      refreshCadence: 'weekly',
+      maxCompetitors: 10,
+      apiEnabled: false,
+      exportsEnabled: true
+    },
+    isActive: true,
+    sortOrder: 3
+  });
+
+  await storage.createPlan({
+    id: "plan-regional",
+    name: "Regional",
+    planKey: "regional_global",
+    description: "Global marketplace intelligence with API access",
+    priceAnchor: "$75k–$150k+/yr",
+    seatsIncluded: 10,
+    features: {
+      news: true,
+      compare: true,
+      evidence: true,
+      cohortScope: 'all',
+      refreshCadence: 'daily',
+      maxCompetitors: 50,
+      apiEnabled: true,
+      exportsEnabled: true
+    },
+    isActive: true,
+    sortOrder: 4
+  });
+
+  // Create sample portfolio
+  console.log("Creating portfolio...");
+  await storage.createPortfolio({
+    id: "portfolio-1",
+    name: "UAE Real Estate Portfolio",
+    description: "Primary portfolio tracking major UAE real estate platforms",
+    ownerUserId: "user-1",
+    personaHint: "pe_investor",
+    portalIds: ["portal-1", "portal-2"]
+  });
+
+  // Create sample action items
+  console.log("Creating action items...");
+  await storage.createActionItem({
+    id: "action-1",
+    portalId: "portal-1",
+    title: "Missing 3D Tours on Premium Listings",
+    description: "847 premium listings lack 3D virtual tours, impacting user engagement and MEI score",
+    priority: "critical",
+    effort: "medium",
+    impact: "high",
+    indexAffected: "mei",
+    impactPoints: -15,
+    owner: "Content Team",
+    status: "open",
+    evidenceUrls: ["https://example.com/evidence1"],
+    howToFix: "Implement mandatory 3D tour requirement for premium listings above $500K"
+  });
+
+  await storage.createActionItem({
+    id: "action-2",
+    portalId: "portal-1",
+    title: "Core Web Vitals Below Threshold",
+    description: "Mobile CLS score of 0.18 exceeds Google's 0.1 threshold for good UX",
+    priority: "high",
+    effort: "high",
+    impact: "high",
+    indexAffected: "dshi",
+    impactPoints: -8,
+    owner: "Engineering",
+    status: "open",
+    evidenceUrls: ["https://pagespeed.web.dev/example"],
+    howToFix: "Optimize image loading and reduce layout shifts on mobile devices"
+  });
+
   console.log("✅ Database seeded successfully!");
 }
 
