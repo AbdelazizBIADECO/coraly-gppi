@@ -537,6 +537,14 @@ export const plans = pgTable("plans", {
     apiEnabled: boolean;
     exportsEnabled: boolean;
   }>().notNull(),
+  featureDescriptions: jsonb("feature_descriptions").$type<{
+    compare?: string[];
+    evidence?: string[];
+    news?: string[];
+    actioncards?: string[];
+    api?: string[];
+    exports?: string[];
+  }>(),
   isActive: boolean("is_active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow(),

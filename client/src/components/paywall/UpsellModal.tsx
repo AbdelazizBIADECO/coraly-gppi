@@ -82,57 +82,6 @@ const FEATURE_CONTENT = {
   }
 };
 
-const getFeatureListForPlan = (plan: Plan, variant: string) => {
-  const features = plan.features;
-  
-  switch (variant) {
-    case 'compare':
-      return [
-        `Compare against up to ${features.maxCompetitors} competitors`,
-        "Detailed GPPI score breakdowns",
-        "Market position analytics",
-        "Performance gap analysis"
-      ];
-    case 'evidence':
-      return [
-        "Download evidence bundles",
-        "Confidence ratings and sources",
-        "Screenshot galleries",
-        "Verification audit trails"
-      ];
-    case 'news':
-      return [
-        "Unlimited news access",
-        "Advanced topic filtering",
-        `${features.cohortScope === 'all' ? 'Global' : features.cohortScope === 'country_region' ? 'Regional' : 'Limited'} market insights`,
-        `${features.refreshCadence.charAt(0).toUpperCase() + features.refreshCadence.slice(1)} updates`
-      ];
-    case 'actioncards':
-      return [
-        "Detailed improvement plans",
-        "Impact and effort scoring",
-        "Evidence-backed recommendations",
-        "Implementation roadmaps"
-      ];
-    case 'api':
-      return [
-        "RESTful API access",
-        "Real-time data feeds",
-        "Webhook notifications",
-        "Usage analytics"
-      ];
-    case 'exports':
-      return [
-        "CSV bulk exports",
-        "Custom report generation",
-        "Historical data access",
-        "Scheduled exports"
-      ];
-    default:
-      return [];
-  }
-};
-
 export default function UpsellModal({ 
   isOpen, 
   onClose, 
@@ -154,7 +103,7 @@ export default function UpsellModal({
     onClose();
   };
 
-  const dynamicFeatures = nextPlan ? getFeatureListForPlan(nextPlan, variant) : [];
+  const dynamicFeatures = nextPlan?.featureDescriptions?.[variant as keyof typeof nextPlan.featureDescriptions] || [];
 
   if (isLoading) {
     return (

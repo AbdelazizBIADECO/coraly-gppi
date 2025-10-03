@@ -509,6 +509,44 @@ async function seed() {
       apiEnabled: false,
       exportsEnabled: false
     },
+    featureDescriptions: {
+      compare: [
+        "View your own portal only",
+        "No competitor comparisons",
+        "Basic GPPI score",
+        "Limited market insights"
+      ],
+      evidence: [
+        "No evidence access",
+        "Upgrade to unlock proof",
+        "Standard data only",
+        "Limited verification"
+      ],
+      news: [
+        "No news access",
+        "Upgrade to unlock news",
+        "Standard alerts only",
+        "Limited coverage"
+      ],
+      actioncards: [
+        "Basic recommendations",
+        "Limited insights",
+        "Standard guidance",
+        "Manual analysis"
+      ],
+      api: [
+        "No API access",
+        "Upgrade to unlock API",
+        "Manual exports only",
+        "Limited integration"
+      ],
+      exports: [
+        "No bulk exports",
+        "View-only access",
+        "Manual data collection",
+        "Limited history"
+      ]
+    },
     isActive: true,
     sortOrder: 1
   });
@@ -529,6 +567,44 @@ async function seed() {
       maxCompetitors: 3,
       apiEnabled: false,
       exportsEnabled: true
+    },
+    featureDescriptions: {
+      compare: [
+        "Compare against up to 3 competitors",
+        "Detailed GPPI score breakdowns",
+        "Market position analytics",
+        "Performance gap analysis"
+      ],
+      evidence: [
+        "Download evidence bundles",
+        "Confidence ratings and sources",
+        "Screenshot galleries",
+        "Verification audit trails"
+      ],
+      news: [
+        "Unlimited news access",
+        "Advanced topic filtering",
+        "Limited market insights",
+        "Monthly updates"
+      ],
+      actioncards: [
+        "Detailed improvement plans",
+        "Impact and effort scoring",
+        "Evidence-backed recommendations",
+        "Implementation roadmaps"
+      ],
+      api: [
+        "RESTful API access",
+        "Real-time data feeds",
+        "Webhook notifications",
+        "Usage analytics"
+      ],
+      exports: [
+        "CSV bulk exports",
+        "Custom report generation",
+        "Historical data access",
+        "Scheduled exports"
+      ]
     },
     isActive: true,
     sortOrder: 2
@@ -551,6 +627,44 @@ async function seed() {
       apiEnabled: false,
       exportsEnabled: true
     },
+    featureDescriptions: {
+      compare: [
+        "Compare against up to 10 competitors",
+        "Detailed GPPI score breakdowns",
+        "Market position analytics",
+        "Performance gap analysis"
+      ],
+      evidence: [
+        "Download evidence bundles",
+        "Confidence ratings and sources",
+        "Screenshot galleries",
+        "Verification audit trails"
+      ],
+      news: [
+        "Unlimited news access",
+        "Advanced topic filtering",
+        "Regional market insights",
+        "Weekly updates"
+      ],
+      actioncards: [
+        "Detailed improvement plans",
+        "Impact and effort scoring",
+        "Evidence-backed recommendations",
+        "Implementation roadmaps"
+      ],
+      api: [
+        "RESTful API access",
+        "Real-time data feeds",
+        "Webhook notifications",
+        "Usage analytics"
+      ],
+      exports: [
+        "CSV bulk exports",
+        "Custom report generation",
+        "Historical data access",
+        "Scheduled exports"
+      ]
+    },
     isActive: true,
     sortOrder: 3
   });
@@ -571,6 +685,44 @@ async function seed() {
       maxCompetitors: 50,
       apiEnabled: true,
       exportsEnabled: true
+    },
+    featureDescriptions: {
+      compare: [
+        "Compare against up to 50 competitors",
+        "Detailed GPPI score breakdowns",
+        "Market position analytics",
+        "Performance gap analysis"
+      ],
+      evidence: [
+        "Download evidence bundles",
+        "Confidence ratings and sources",
+        "Screenshot galleries",
+        "Verification audit trails"
+      ],
+      news: [
+        "Unlimited news access",
+        "Advanced topic filtering",
+        "Global market insights",
+        "Daily updates"
+      ],
+      actioncards: [
+        "Detailed improvement plans",
+        "Impact and effort scoring",
+        "Evidence-backed recommendations",
+        "Implementation roadmaps"
+      ],
+      api: [
+        "RESTful API access",
+        "Real-time data feeds",
+        "Webhook notifications",
+        "Usage analytics"
+      ],
+      exports: [
+        "CSV bulk exports",
+        "Custom report generation",
+        "Historical data access",
+        "Scheduled exports"
+      ]
     },
     isActive: true,
     sortOrder: 4
