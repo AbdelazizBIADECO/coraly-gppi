@@ -63,6 +63,7 @@ export interface IStorage {
   // Plans & Billing
   getPlan(planKey: PlanKey): Promise<Plan | undefined>;
   getAllPlans(): Promise<Plan[]>;
+  getNextPlan(currentPlanKey: PlanKey): Promise<Plan | undefined>;
   createPlan(plan: InsertPlan): Promise<Plan>;
   updateUserPlan(userId: string, planKey: PlanKey, features?: any): Promise<User | undefined>;
   getUserWithFeatures(userId: string): Promise<User | undefined>;

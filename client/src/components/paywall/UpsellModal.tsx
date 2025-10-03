@@ -2,6 +2,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Check, Lock, Sparkles, TrendingUp, Globe, Zap } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import type { Plan } from "@shared/schema";
 
 export interface UpsellModalProps {
   isOpen: boolean;
@@ -80,53 +82,6 @@ const FEATURE_CONTENT = {
   }
 };
 
-const PLAN_RECOMMENDATIONS = {
-  free: {
-    compare: 'pro_single',
-    evidence: 'pro_single', 
-    news: 'pro_single',
-    actioncards: 'pro_single',
-    api: 'regional_global',
-    exports: 'pro_single'
-  },
-  pro_single: {
-    compare: 'pro_country',
-    evidence: 'pro_country',
-    news: 'pro_country', 
-    actioncards: 'pro_country',
-    api: 'regional_global',
-    exports: 'pro_country'
-  },
-  pro_country: {
-    compare: 'regional_global',
-    evidence: 'regional_global',
-    news: 'regional_global',
-    actioncards: 'regional_global', 
-    api: 'regional_global',
-    exports: 'regional_global'
-  },
-  regional_global: {
-    compare: 'regional_global',
-    evidence: 'regional_global',
-    news: 'regional_global',
-    actioncards: 'regional_global',
-    api: 'regional_global',
-    exports: 'regional_global'
-  }
-};
-
-const PLAN_NAMES = {
-  pro_single: 'Pro',
-  pro_country: 'Country', 
-  regional_global: 'Regional'
-};
-
-const PLAN_PRICES = {
-  pro_single: 'Starting at $12k/yr',
-  pro_country: '$30k–$60k/yr',
-  regional_global: '$75k–$150k+/yr'
-};
-
 export default function UpsellModal({ 
   isOpen, 
   onClose, 
@@ -135,14 +90,50 @@ export default function UpsellModal({
   onUpgrade 
 }: UpsellModalProps) {
   const content = FEATURE_CONTENT[variant];
-  const recommendedPlan = PLAN_RECOMMENDATIONS[currentPlan]?.[variant] || 'pro_single';
-  const planName = PLAN_NAMES[recommendedPlan as keyof typeof PLAN_NAMES];
-  const planPrice = PLAN_PRICES[recommendedPlan as keyof typeof PLAN_PRICES];
+
+  const { data: nextPlan, isLoading, isError } = useQuery<Plan>({
+    queryKey: [`/api/plans/next/${currentPlan}`],
+    enabled: isOpen,
+  });
 
   const handleUpgrade = () => {
-    onUpgrade?.(recommendedPlan);
+    if (nextPlan) {
+      onUpgrade?.(nextPlan.planKey);
+    }
     onClose();
   };
+
+  if (isLoading) {
+    return (
+      <Dialog open={isOpen} onOpenChange={onClose}>
+        <DialogContent className="sm:max-w-md" data-testid="modal-upsell">
+          <div className="flex items-center justify-center p-8">
+            <div className="text-muted-foreground">Loading...</div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  if (isError || !nextPlan) {
+    return (
+      <Dialog open={isOpen} onOpenChange={onClose}>
+        <DialogContent className="sm:max-w-md" data-testid="modal-upsell">
+          <DialogHeader>
+            <DialogTitle className="text-xl">Already at Top Tier</DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
+              You're already on the highest plan available. Enjoy all premium features!
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end">
+            <Button onClick={onClose} data-testid="button-close-upsell">
+              Close
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -153,7 +144,7 @@ export default function UpsellModal({
               {content.icon}
             </div>
             <Badge variant="outline" className="text-xs">
-              {planName} Feature
+              {nextPlan.name} Feature
             </Badge>
           </div>
           <DialogTitle className="text-xl" data-testid="text-upsell-title">
@@ -175,8 +166,8 @@ export default function UpsellModal({
           </div>
 
           <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-            <div className="text-sm font-medium mb-1">Upgrade to {planName}</div>
-            <div className="text-xs text-muted-foreground">{planPrice}</div>
+            <div className="text-sm font-medium mb-1">Upgrade to {nextPlan.name}</div>
+            <div className="text-xs text-muted-foreground">{nextPlan.priceAnchor}</div>
           </div>
 
           <div className="flex gap-2">

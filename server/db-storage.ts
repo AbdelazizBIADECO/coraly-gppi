@@ -314,6 +314,19 @@ export class DbStorage implements IStorage {
     return await db.select().from(plans).orderBy(plans.sortOrder);
   }
 
+  async getNextPlan(currentPlanKey: PlanKey): Promise<Plan | undefined> {
+    const currentPlan = await this.getPlan(currentPlanKey);
+    if (!currentPlan) return undefined;
+
+    const allPlans = await db.select().from(plans).orderBy(plans.seatsIncluded);
+    
+    const nextPlan = allPlans.find(plan => 
+      plan.seatsIncluded > currentPlan.seatsIncluded
+    );
+    
+    return nextPlan;
+  }
+
   async createPlan(insertPlan: InsertPlan): Promise<Plan> {
     const [plan] = await db.insert(plans).values(insertPlan).returning();
     return plan;

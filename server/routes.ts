@@ -1119,6 +1119,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/plans/next/:planKey", async (req, res) => {
+    try {
+      const planKey = req.params.planKey as PlanKey;
+      const nextPlan = await storage.getNextPlan(planKey);
+      
+      if (!nextPlan) {
+        return res.status(404).json({ message: "No higher tier plan available" });
+      }
+      
+      res.json(nextPlan);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch next plan" });
+    }
+  });
+
   app.post("/api/plans", async (req, res) => {
     try {
       const validatedData = insertPlanSchema.parse(req.body);
