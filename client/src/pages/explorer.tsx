@@ -48,9 +48,7 @@ export default function Explorer() {
   });
 
   // Determine how many portals to show based on plan
-  // Show user's portal (1) + maxCompetitors allowed by their plan
-  const maxCompetitors = user?.features?.maxCompetitors || 0;
-  const maxVisiblePortals = 1 + maxCompetitors;
+  const maxVisiblePortals = hasFeature('compare') ? 999 : 1;
 
   const filteredPortals = portals
     .filter(portal => 

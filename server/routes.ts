@@ -197,7 +197,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/portals/with-snapshots", attachUser, async (req, res) => {
+  app.get("/api/portals/with-snapshots", requireFeature('compare'), async (req, res) => {
     try {
       const portals = await storage.getAllPortals();
       const portalsWithSnapshots = await Promise.all(
