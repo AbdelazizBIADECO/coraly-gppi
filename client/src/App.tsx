@@ -5,7 +5,11 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { SessionProvider } from "@/contexts/SessionContext";
+import { AuthProvider } from "@/contexts/AuthContext";
 import AppLayout from "@/components/layout/app-layout";
+import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import Login from "@/pages/login";
+import Register from "@/pages/register";
 import Overview from "@/pages/overview";
 import Explorer from "@/pages/explorer";
 import Portfolios from "@/pages/portfolios";
@@ -28,48 +32,214 @@ import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
-    <AppLayout>
-      <Switch>
-        <Route path="/" component={Hub} />
-        <Route path="/explorer" component={Explorer} />
-        <Route path="/portfolios" component={Portfolios} />
-        <Route path="/compare" component={CompareStudio} />
-        <Route path="/benchmarks" component={Benchmarks} />
-        <Route path="/alerts" component={Alerts} />
-        <Route path="/settings" component={Settings} />
-        <Route path="/portal/:portalId" component={Overview} />
-        <Route path="/portal/:portalId/lqi" component={LQI} />
-        <Route path="/portal/:portalId/mei" component={MEI} />
-        <Route path="/portal/:portalId/dshi" component={DSHI} />
-        <Route path="/portal/:portalId/pfos" component={PFOS} />
-        <Route path="/portal/:portalId/profile" component={MarketplaceProfile} />
-        <Route path="/explorer/:portalId/news" component={PortalNews} />
-        <Route path="/news/global" component={GlobalNews} />
-        <Route path="/plan-tester" component={PlanTester} />
-        <Route path="/executive-scorecard" component={ExecutiveScorecard} />
-        <Route path="/lqi" component={LQI} />
-        <Route path="/mei" component={MEI} />
-        <Route path="/dshi" component={DSHI} />
-        <Route path="/pfos" component={PFOS} />
-        <Route path="/marketplace-profile" component={MarketplaceProfile} />
-        <Route path="/investor-risk" component={InvestorRisk} />
-        <Route component={NotFound} />
-      </Switch>
-    </AppLayout>
+    <Switch>
+      {/* Public routes */}
+      <Route path="/login" component={Login} />
+      <Route path="/register" component={Register} />
+      
+      {/* Protected routes */}
+      <Route path="/">
+        <ProtectedRoute>
+          <AppLayout>
+            <Hub />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/explorer">
+        <ProtectedRoute>
+          <AppLayout>
+            <Explorer />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/portfolios">
+        <ProtectedRoute>
+          <AppLayout>
+            <Portfolios />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/compare">
+        <ProtectedRoute>
+          <AppLayout>
+            <CompareStudio />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/benchmarks">
+        <ProtectedRoute>
+          <AppLayout>
+            <Benchmarks />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/alerts">
+        <ProtectedRoute>
+          <AppLayout>
+            <Alerts />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/settings">
+        <ProtectedRoute>
+          <AppLayout>
+            <Settings />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/portal/:portalId">
+        <ProtectedRoute>
+          <AppLayout>
+            <Overview />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/portal/:portalId/lqi">
+        <ProtectedRoute>
+          <AppLayout>
+            <LQI />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/portal/:portalId/mei">
+        <ProtectedRoute>
+          <AppLayout>
+            <MEI />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/portal/:portalId/dshi">
+        <ProtectedRoute>
+          <AppLayout>
+            <DSHI />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/portal/:portalId/pfos">
+        <ProtectedRoute>
+          <AppLayout>
+            <PFOS />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/portal/:portalId/profile">
+        <ProtectedRoute>
+          <AppLayout>
+            <MarketplaceProfile />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/explorer/:portalId/news">
+        <ProtectedRoute>
+          <AppLayout>
+            <PortalNews />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/news/global">
+        <ProtectedRoute>
+          <AppLayout>
+            <GlobalNews />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/plan-tester">
+        <ProtectedRoute>
+          <AppLayout>
+            <PlanTester />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/executive-scorecard">
+        <ProtectedRoute>
+          <AppLayout>
+            <ExecutiveScorecard />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/lqi">
+        <ProtectedRoute>
+          <AppLayout>
+            <LQI />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/mei">
+        <ProtectedRoute>
+          <AppLayout>
+            <MEI />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/dshi">
+        <ProtectedRoute>
+          <AppLayout>
+            <DSHI />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/pfos">
+        <ProtectedRoute>
+          <AppLayout>
+            <PFOS />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/marketplace-profile">
+        <ProtectedRoute>
+          <AppLayout>
+            <MarketplaceProfile />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/investor-risk">
+        <ProtectedRoute>
+          <AppLayout>
+            <InvestorRisk />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route component={NotFound} />
+    </Switch>
   );
 }
 
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <SessionProvider>
-        <ThemeProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Router />
-          </TooltipProvider>
-        </ThemeProvider>
-      </SessionProvider>
+      <AuthProvider>
+        <SessionProvider>
+          <ThemeProvider>
+            <TooltipProvider>
+              <Toaster />
+              <Router />
+            </TooltipProvider>
+          </ThemeProvider>
+        </SessionProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

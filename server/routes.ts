@@ -3,8 +3,12 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertBrandSchema, insertPortalSchema, insertPortfolioSchema, insertSnapshotSchema, insertMarketplaceProfileSchema, insertRiskAssessmentSchema, insertActionItemSchema, insertEvidenceSchema, insertNewsItemSchema, insertPlanSchema, insertBillingEventSchema, insertTelemetryEventSchema, type PlanKey } from "@shared/schema";
 import { z } from "zod";
+import authRoutes from "./auth/authRoutes.js";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  
+  // Auth routes
+  app.use("/api/auth", authRoutes);
   
   // Centralized feature gating middleware
   const requireFeature = (featureName: 'news' | 'compare' | 'evidence' | 'apiEnabled' | 'exportsEnabled') => {
